@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a86d0">
+<title>Add and Subtract Like Fractions</title>
+<meta name="claude:search" content="An underwater maths game that teaches adding and subtracting like fractions. An orange fish narrates while the player pours water between tanks marked in equal parts, picks answers and types fractions on a keypad. A cartoon ocean with moving water, bubbles and swaying seaweed, pearls to collect and a celebration at the end. Also called a fractions lesson, an educational maths game or same-denominator fraction practice.">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/sprites.css">
+</head>
+<body>
+<!-- living ocean: WebGL water + 2D reef layer (full window, behind the stage) -->
+<canvas id="ocean" aria-hidden="true"></canvas>
+<canvas id="decor" aria-hidden="true"></canvas>
+<!-- the opening film (plays between Start and the lesson) -->
+<canvas id="intro" aria-hidden="true" hidden></canvas>
+
+<div id="viewport">
+  <div id="stage">
+    <section id="start" class="screen" aria-label="Start screen"></section>
+
+    <section id="game" class="screen" hidden aria-label="Lesson">
+      <div id="board" aria-live="off"></div>
+      <div id="hud">
+        <div class="pearls" id="pearls" aria-label="Progress"></div>
+        <!-- the question bubble: tap it to hear the line again -->
+        <div class="narrator" id="narrator" role="button" tabindex="0" aria-label="Hear it again">
+          <div class="narr-text" id="narr-text" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="end" class="screen" hidden aria-label="Well done"></section>
+
+    <div id="toggles">
+      <!-- Back / Next: step to the scene before or after this one (shown only in the lesson) -->
+      <button class="tgl nav" id="nav-back" type="button" aria-label="Back">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M29 10L15 24l14 14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="tgl nav" id="nav-next" type="button" aria-label="Next screen">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 10l14 14-14 14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="tgl" id="tgl-music" type="button" aria-label="Music on or off" aria-pressed="true">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 34V12l20-5v22" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="13" cy="34" rx="6" ry="5" fill="currentColor"/><ellipse cx="33" cy="29" rx="6" ry="5" fill="currentColor"/><path class="x" d="M8 8l32 32" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg>
+      </button>
+      <button class="tgl" id="tgl-sound" type="button" aria-label="Sound on or off" aria-pressed="true">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h7l10-8v28l-10-8H8z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path class="w" d="M31 17c2.6 2 4 4.4 4 7s-1.4 5-4 7M36 11c4.6 3.4 7 8 7 13s-2.4 9.6-7 13" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path class="x" d="M32 18l11 12M43 18L32 30" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div id="mascot-host"></div>
+    <button id="intro-skip" class="intro-skip" type="button" hidden><span class="lbl">Skip</span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 9l13 11-13 11zM21 9l13 11-13 11z"/></svg></button>
+    <canvas id="fx" aria-hidden="true"></canvas>
+  </div>
+</div>
+
+<div id="loading" aria-live="polite"><div class="ld-bubble"></div><div class="ld-bubble b2"></div><div class="ld-bubble b3"></div></div>
+<div id="dev" hidden></div>
+
+<!-- shared SVG paint servers (water colours, glass, glows) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="glassBack" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".40"/>
+      <stop offset=".22" stop-color="#e6f8ff" stop-opacity=".18"/>
+      <stop offset=".7" stop-color="#d4f1ff" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".32"/>
+    </linearGradient>
+    <linearGradient id="glassSheen" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".0"/>
+      <stop offset=".15" stop-color="#ffffff" stop-opacity=".75"/>
+      <stop offset=".85" stop-color="#ffffff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wTeal" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#0c9c89"/><stop offset=".2" stop-color="#27cdb6"/><stop offset=".45" stop-color="#46e4cd"/><stop offset=".78" stop-color="#22c3ad"/><stop offset="1" stop-color="#0d9684"/>
+    </linearGradient>
+    <linearGradient id="wBlue" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#1f42c2"/><stop offset=".2" stop-color="#3a6cef"/><stop offset=".45" stop-color="#5a8bff"/><stop offset=".78" stop-color="#3767e8"/><stop offset="1" stop-color="#1d40bd"/>
+    </linearGradient>
+    <linearGradient id="wPurple" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#6030c4"/><stop offset=".2" stop-color="#8b57ee"/><stop offset=".45" stop-color="#a97dff"/><stop offset=".78" stop-color="#8754ea"/><stop offset="1" stop-color="#5d2fbd"/>
+    </linearGradient>
+    <linearGradient id="wCoral" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#d63b33"/><stop offset=".2" stop-color="#f45f50"/><stop offset=".45" stop-color="#ff8273"/><stop offset=".78" stop-color="#f05a4c"/><stop offset="1" stop-color="#cc3830"/>
+    </linearGradient>
+    <linearGradient id="stream" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".0"/><stop offset=".35" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".6" stop-color="#ffffff" stop-opacity=".15"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="softBlur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="tinyBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter>
+  </defs>
+</svg>
+
+<script src="js/vendor/gsap.min.js"></script>
+<script src="js/locales.js"></script>
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/intro-sfx-data.js"></script>
+<script src="js/intro-audio.js"></script>
+<script src="js/creature-audio.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/ocean.js"></script>
+<script src="js/mascot.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/tank.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/sprite-data.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/scenes-warmup.js"></script>
+<script src="js/scenes-adding.js"></script>
+<script src="js/scenes-subtracting.js"></script>
+<script src="js/intro-art.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
