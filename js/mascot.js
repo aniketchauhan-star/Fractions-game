@@ -23,9 +23,9 @@
     center: { x: 960, y: 560, s: 0.5 }
   };
 
-  /* Resting fish.png: 0 ahead, 1-3 a blink (half, shut, half), 4 back, 5 up, 6 down, 7 curious */
+  /* art-source/fish/resting.png: 0 ahead, 1-3 a blink (half, shut, half), 4 back, 5 up, 6 down, 7 curious */
   const REST = { ahead: 0, back: 4, up: 5, down: 6, curious: 7 };
-  /* talking fish.png: 0 closed smile, 1 slightly open, 2 half open, 3 wide "ah", 4 "oo", 5 "ee",
+  /* art-source/fish/talking.png: 0 closed smile, 1 slightly open, 2 half open, 3 wide "ah", 4 "oo", 5 "ee",
      6 "oh", 7 lips pressed. By how open the voice has the mouth: closed … wide (a pick among each) */
   const VISEME = [[0], [1, 1, 4], [2, 2, 6], [5, 6, 2], [3]];
   const OPEN_AT = [0.22, 0.34, 0.47, 0.6];

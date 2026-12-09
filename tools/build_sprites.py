@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build_sprites.py: turns the raw sprite sheets in the project folder into game-ready art.
+"""build_sprites.py: turns the raw sprite sheets in art-source/ into game-ready art.
 
 Each raw sheet is a grid of frames on some background (transparent, flat navy, a navy
 gradient, a painted water scene, green or magenta screen, black or orange). This script:
@@ -9,7 +9,8 @@ gradient, a painted water scene, green or magenta screen, black or orange). This
   3. writes one horizontal strip per sheet to assets/img/sprites/<name>.webp;
   4. writes js/sprite-data.js (frame size, count, where each strip sits on the fish rig).
 
-Run it again whenever a sheet is regenerated:  python3 tools/build_sprites.py
+Run it again whenever a sheet is regenerated (save it over its file in art-source/, same name):
+    python3 tools/build_sprites.py
 (or only some:  python3 tools/build_sprites.py talk rest swim)
 Needs Pillow, NumPy and SciPy (pip3 install --user pillow numpy scipy).
 """
@@ -22,6 +23,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, 'art-source')   # the original sheets, by folder (see art-source/README.md)
 OUT = os.path.join(ROOT, 'assets', 'img', 'sprites')
 DATA = os.path.join(ROOT, 'js', 'sprite-data.js')
 
@@ -30,37 +32,37 @@ FISH = dict(cell=(560, 500), ay=0.54, anchor='mass', size=330.0, by='area', fish
 # name: source file, grid, how the background comes off (matte), and how frames line up
 SHEETS = {
     # the narrator's own body: at rest (blink, glances), talking (mouth shapes), swimming (a tail loop)
-    'rest':      dict(FISH, file='Resting fish.png', grid=(4, 2), matte='alpha'),
-    'talk':      dict(FISH, file='talking fish.png', grid=(4, 2), matte='alpha'),
-    'swim':      dict(FISH, file='Swimming.png', grid=(4, 2), matte='alpha', anchor='body', match='rest'),
-    'explain':   dict(FISH, file='fish-explain.png', grid=(4, 2), matte='alpha'),
-    'happy':     dict(FISH, file='Happy fish.png', grid=(4, 2), matte='alpha'),
-    'celebrate': dict(FISH, file='Celebrating fish.png', grid=(4, 2), matte='alpha'),
-    'oops':      dict(FISH, file='Sad, then encouraging (.png', grid=(4, 2), matte='alpha'),
-    'think':     dict(FISH, file='Thinking fish.png', grid=(4, 2), matte='navy'),
-    'wow':       dict(FISH, file='Giggling.png', grid=(4, 2), matte='navy'),     # the file holds the Surprised sheet
-    'sleepy':    dict(FISH, file='Sleepy.png', grid=(4, 2), matte='navy'),
-    'dizzy':     dict(FISH, file='Dizzy fish.png', grid=(4, 2), matte='navy'),
-    'shellOpen': dict(file='Shell opening .png', grid=(4, 2), matte='navy', soft=True, cell=(420, 380), ay=None, anchor='ground', size=300.0, by='width'),
-    'shellIdle': dict(file='Shell waiting in the corner.png', grid=(4, 2), matte='navy', soft=True, cell=(420, 380), ay=None, anchor='ground', size=300.0, by='width'),
-    'glow':      dict(file='Glow burst for the opening.png', grid=(4, 2), matte='black', cell=(440, 440), ay=0.5, anchor='light', size=None),
-    'sparkle':   dict(file='Sparkle burst.png', grid=(4, 2), matte='black', cell=(440, 440), ay=0.5, anchor='light', size=None),
-    'crab':      dict(file='Crab cheerleader.png', grid=(4, 2), matte='alpha', cell=(420, 520), ay=None, below=70, anchor='ground', rowground=True, size=300.0, by='height'),
-    'puffer':    dict(file='Pufferfish tap toy.png', grid=(4, 2), matte='alpha', cell=(440, 400), ay=0.52, anchor='mass', size=230.0, by='area'),
-    'chest':     dict(file='Treasure chest (end screen) .png', grid=(4, 2), matte='alpha', cell=(460, 430), ay=None, anchor='ground', size=380.0, by='width'),
-    'guppy':     dict(file='Tiny guppy for the tanks.png', grid=(4, 1), matte='outline', cell=(300, 210), ay=0.5, anchor='mass', size=150.0, by='area'),
-    'school':    dict(file='School of tiny fish.png', grid=(4, 1), matte='alpha', cell=(260, 170), ay=0.5, anchor='mass', size=110.0, by='area'),
-    'turtle':    dict(file='Sea turtle in the distance.png', grid=(4, 2), matte='magenta', cell=(440, 300), ay=0.5, anchor='mass', size=240.0, by='area'),
+    'rest':      dict(FISH, file='fish/resting.png', grid=(4, 2), matte='alpha'),
+    'talk':      dict(FISH, file='fish/talking.png', grid=(4, 2), matte='alpha'),
+    'swim':      dict(FISH, file='fish/swimming.png', grid=(4, 2), matte='alpha', anchor='body', match='rest'),
+    'explain':   dict(FISH, file='fish/explaining.png', grid=(4, 2), matte='alpha'),
+    'happy':     dict(FISH, file='fish/happy.png', grid=(4, 2), matte='alpha'),
+    'celebrate': dict(FISH, file='fish/celebrating.png', grid=(4, 2), matte='alpha'),
+    'oops':      dict(FISH, file='fish/sad-then-encouraging.png', grid=(4, 2), matte='alpha'),
+    'think':     dict(FISH, file='fish/thinking.png', grid=(4, 2), matte='navy'),
+    'wow':       dict(FISH, file='fish/giggling.png', grid=(4, 2), matte='navy'),     # the file holds the Surprised sheet
+    'sleepy':    dict(FISH, file='fish/sleepy.png', grid=(4, 2), matte='navy'),
+    'dizzy':     dict(FISH, file='fish/dizzy.png', grid=(4, 2), matte='navy'),
+    'shellOpen': dict(file='shell/shell-opening.png', grid=(4, 2), matte='navy', soft=True, cell=(420, 380), ay=None, anchor='ground', size=300.0, by='width'),
+    'shellIdle': dict(file='shell/shell-idle.png', grid=(4, 2), matte='navy', soft=True, cell=(420, 380), ay=None, anchor='ground', size=300.0, by='width'),
+    'glow':      dict(file='effects/glow-burst.png', grid=(4, 2), matte='black', cell=(440, 440), ay=0.5, anchor='light', size=None),
+    'sparkle':   dict(file='effects/sparkle-burst.png', grid=(4, 2), matte='black', cell=(440, 440), ay=0.5, anchor='light', size=None),
+    'crab':      dict(file='creatures/crab-cheerleader.png', grid=(4, 2), matte='alpha', cell=(420, 520), ay=None, below=70, anchor='ground', rowground=True, size=300.0, by='height'),
+    'puffer':    dict(file='creatures/pufferfish.png', grid=(4, 2), matte='alpha', cell=(440, 400), ay=0.52, anchor='mass', size=230.0, by='area'),
+    'chest':     dict(file='end-screen/treasure-chest.png', grid=(4, 2), matte='alpha', cell=(460, 430), ay=None, anchor='ground', size=380.0, by='width'),
+    'guppy':     dict(file='creatures/guppy.png', grid=(4, 1), matte='outline', cell=(300, 210), ay=0.5, anchor='mass', size=150.0, by='area'),
+    'school':    dict(file='creatures/school-of-fish.png', grid=(4, 1), matte='alpha', cell=(260, 170), ay=0.5, anchor='mass', size=110.0, by='area'),
+    'turtle':    dict(file='creatures/sea-turtle.png', grid=(4, 2), matte='magenta', cell=(440, 300), ay=0.5, anchor='mass', size=240.0, by='area'),
 }
-PARTS = 'Expression parts for the existing rig.png'
-PANEL = 'C. The panel that comes out.png'
-CONFETTI = 'Ocean confetti.png'
-BADGE = 'Diver badge (end screen).png'
+PARTS = 'fish/expression-parts.png'
+PANEL = 'shell/shell-panel.png'
+CONFETTI = 'effects/ocean-confetti.png'
+BADGE = 'end-screen/diver-badge.png'
 INK = np.array([8, 14, 30], np.float32)       # the outline colour, for clean dark edges
 
 
 def load(name):
-    return np.array(Image.open(os.path.join(ROOT, name)).convert('RGBA')).astype(np.float32)
+    return np.array(Image.open(os.path.join(SRC, name)).convert('RGBA')).astype(np.float32)
 
 
 def smooth(x, a, b):
@@ -578,7 +580,7 @@ def main():
     for name, spec in SHEETS.items():
         if only and name not in only:
             continue
-        if not os.path.exists(os.path.join(ROOT, spec['file'])):
+        if not os.path.exists(os.path.join(SRC, spec['file'])):
             print('missing', spec['file'], '(skipped)')
             continue
         data['sheets'][name] = build_sheet(name, spec)
@@ -592,7 +594,7 @@ def main():
     for key, fn, build in extras:
         if only and key not in only and not (key == 'parts' and refit):
             continue
-        if os.path.exists(os.path.join(ROOT, fn)):
+        if os.path.exists(os.path.join(SRC, fn)):
             data[key] = build()
     with open(DATA, 'w') as f:
         f.write('/* sprite-data.js: written by tools/build_sprites.py. Do not edit by hand. */\n')
