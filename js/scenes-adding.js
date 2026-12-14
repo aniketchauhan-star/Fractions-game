@@ -107,9 +107,9 @@
     await K.fresh();
     A.t1 = new Tank({ parts: 11, w: TW, h: TH, x: F.x, y: F.y, layers: [{ n: 3, c: 'teal' }] });
     K.placeTank(A.t1, B.x, B.y, BS);
-    gsap.set(A.t1.el, { opacity: 0.42, filter: 'saturate(0.55) blur(1.2px)' });
+    gsap.set(A.t1.el, { opacity: K.BACK.alpha, filter: K.BACK.filter });   // as K.stepBack leaves it
     A.lbl1 = UI.frac(3, 11, { color: 'teal', size: 'sm', x: BC, y: BLY });
-    gsap.set(A.lbl1.el, { scale: BS * 1.05, opacity: 0.42 });
+    gsap.set(A.lbl1.el, { scale: BS * 1.05, opacity: K.BACK.alpha });
     A.t2 = new Tank({ parts: 11, w: TW, h: TH, x: F.x, y: F.y, layers: [{ n: 5, c: 'blue' }] });
     A.kp = K.keypad(KP12);
     A.fin2 = null;
@@ -174,8 +174,7 @@
     A.fin3 = fin;
     K.moveKeypad(kp, KP3.x, KP3.y);                 // it comes back beside the tank it asks about
     await K.say('a3Ask', { on: { filled: () => {
-      t1.setMemory([{ n: 3, c: 'teal' }]); t2.setMemory([{ n: 5, c: 'blue' }]);
-      gsap.fromTo([t1.memG, t2.memG], { opacity: 0 }, { opacity: 0.42, duration: M.dur(0.5) });
+      t1.memIn([{ n: 3, c: 'teal' }]); t2.memIn([{ n: 5, c: 'blue' }]);   // each empty glass recalls its water
       return T3.pulseWater();
     } } });
     await K.anim(gsap.timeline().add(K.swap(A.q, fin.el)).add(pop(kp.el), 0.1));
@@ -223,9 +222,7 @@
     const hl = UI.hlBox(cx3('t1') - 100, LY - 80, cx3('T') - cx3('t1') + 185, 160); K.hide(hl);
     const rewind = async () => {
       t1.ghost(false); t2.ghost(false);
-      gsap.to([t1.memG, t2.memG], { opacity: 0, duration: M.dur(0.4), onComplete: () => {
-        t1.setMemory(null); t2.setMemory(null); gsap.set([t1.memG, t2.memG], { opacity: 0.42 });
-      } });
+      t1.memOut(); t2.memOut();
       await Pour.rewind([{ tank: t1, to: [{ n: 3, c: 'teal' }] }, { tank: t2, to: [{ n: 5, c: 'blue' }] }, { tank: T3, to: [] }], 1.0);
     };
     await K.say('a4Intro', { on: {
@@ -263,7 +260,7 @@
       '8/11': () => { T3.hideNumbers(); return landResult(eq2, r8); },
       'to add like': () => G.Shell.deliver(rule)            // out of the clam's mouth; lands as 'add the numerators' is said
     } });
-    await K.handOver();
+    await K.handOver(P.AUTO_TURN);                          // a longer hold: the rule card is read before the page turns
   } });
 
   /* ============================================================
@@ -315,8 +312,7 @@
 
     const fin = UI.fin({ x: TC, y: LY5 + 35 }); K.hide(fin.el);
     await K.say('a5Ask', { on: { filled: () => {
-      spec.forEach((s, i) => src[i].setMemory([{ n: s[0], c: s[1] }]));
-      gsap.fromTo(src.map((t) => t.memG), { opacity: 0 }, { opacity: 0.42, duration: M.dur(0.5) });
+      spec.forEach((s, i) => src[i].memIn([{ n: s[0], c: s[1] }]));   // each empty glass recalls its water
       return T5.pulseWater();
     } } });
     await K.anim(gsap.timeline().add(K.swap(q, fin.el)).add(pop(kp.el), 0.1));
@@ -342,8 +338,7 @@
       '7/11': () => K.swell(lbls[2].el, 1.2),
       '= 10/11': () => { r10.el.classList.add('is-boxed'); sfx().right(); burstAt(r10.el); return UI.pulse(r10.el, 1.15); }
     } });
-    await K.wait(P.BEAT);
-    await K.handOver();
+    await K.handOver(P.AUTO_TURN);                          // a longer hold: the rule card is read before the page turns
   } });
 
   /* ============================================================
@@ -448,8 +443,7 @@
       slotFr.push(f);
       K.swap(k ? q2 : q1, f.el);
       const sum = sel.reduce((s, x) => s + Math.round(x.total()), 0);
-      Tk.setMemory([{ n: Math.min(9, sum), c: 'teal' }]);
-      gsap.fromTo(Tk.memG, { opacity: 0 }, { opacity: 0.42, duration: M.dur(0.35) });
+      Tk.memIn([{ n: Math.min(9, sum), c: 'teal' }], 0.35);
     };
     const unselect = () => {
       sel.forEach((t) => gsap.to(t.pose, { y: 0, duration: M.dur(0.3), ease: 'power2.inOut', onUpdate: () => t.apply() }));

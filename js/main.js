@@ -246,7 +246,7 @@
     G.Audio.duckFor(false);
     G.Mascot.setMood('idle');
     G.Pour.hideStream();
-    document.querySelectorAll('.btn-next, .sec-banner, #stage > .pearl, .think').forEach((e) => e.remove());
+    document.querySelectorAll('.sec-banner, #stage > .pearl, .think').forEach((e) => e.remove());
     if (UI.Hand.el) gsap.set([UI.Hand.el, UI.Hand.ringEl], { autoAlpha: 0 });
     K.clearBoard();
     G.Typer.clear();

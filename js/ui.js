@@ -711,32 +711,6 @@
        tap ring drawn round the fingertip */
     handImg(cls) {
       return '<img' + (cls ? ' class="' + cls + '"' : '') + ' src="assets/img/hand.webp" alt="" draggable="false">';
-    },
-
-    /* ---------- Next (hand-over) ---------- */
-    async next() {
-      const b = G.h('button', 'btn-next', this.game);
-      b.type = 'button';
-      b.setAttribute('aria-label', T('next'));
-      /* a round, glossy yellow button made in CSS (no image), a white play arrow on it */
-      b.innerHTML = '<span class="nb-ico" aria-hidden="true"></span><span class="ring"></span>';
-      const ring = b.querySelector('.ring');
-      gsap.fromTo(b, { scale: 0, rotation: -90 }, { scale: 1, rotation: 0, duration: M.dur(0.5), ease: 'back.out(1.8)' });
-      const pulse = gsap.timeline({ repeat: -1, delay: 0.6 });
-      pulse.fromTo(ring, { scale: 1, opacity: 0.9 }, { scale: 1.45, opacity: 0, duration: 1.1, ease: 'power2.out' })
-        .to(b, { scale: 1.08, duration: 0.25, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 0);
-      pulse.__motionEndless = true;
-      try { b.focus({ preventScroll: true }); } catch (e) { /* noop */ }
-      const nudge = UI.Hand.arm(() => b, { delay: 6500 });
-      if (G.opts.auto) G.autoDelay(700).then(() => b.isConnected && b.click());
-      try {
-        await Flow.once(b, 'click');
-      } finally {
-        nudge.stop(); pulse.kill();
-      }
-      sfx().next();
-      G.bus.emit('touch');
-      gsap.to(b, { scale: 0, rotation: 90, duration: M.dur(0.3), ease: 'power2.in', onComplete: () => b.remove() });
     }
   });
 

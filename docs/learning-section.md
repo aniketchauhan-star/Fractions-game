@@ -20,9 +20,10 @@ where they say how a thing moves or where a word lives, they win.
   a pause. A beat is one `await` through `Flow` (`Flow.wait`, `Flow.anim`,
   `Flow.once`) -- never a raw `setTimeout` or a bare `await tween`.
 - A **page** is the stretch between two hand-overs: it ends on `K.handOver()`
-  (Next arrives and is waited on) or `K.autoTurn()` (a self-turning page, held
-  `AUTO_TURN` ms to be looked at). Use Next where the learner should study the
-  board; use autoTurn for a page that only shows a step.
+  or `K.autoTurn()`. There is no Next button to press: after the right answer
+  has its feedback, `K.handOver()` holds the finished board a moment (`TURN`)
+  and the next page comes by itself; pass `P.AUTO_TURN` where there is a rule
+  card to read. Use autoTurn for a page that only shows a step.
 - A **scene** is one `await` chain of pages, registered through
   `Pages.addSection({ name, scenes, build, parts, wipe, reset, stage })`.
   Every hook is mandatory:
@@ -93,12 +94,14 @@ Order every teaching page the way a teacher's hand moves:
 5. **Collect** -- values found go into the table (`W.table.fill`) one by one,
    each with its chime, with the figure and pane cleared first so the table
    is the only thing on the board.
-6. **Close** -- `handOver`; on the next scene, either continue the board or
+6. **Close** -- `handOver` (the page turns itself after the right answer's
+   feedback; no Next button); on the next scene, either continue the board or
    wipe it (`K.wipeBoard` fades everything together: one wipe, not an undo).
 
 Pacing: `SHORT` (280 ms) between marks of one drawing, `BEAT` (560 ms) between
-lines, `LOOK` (1.4 s) after a finished mark, `AUTO_TURN` (2.5 s) for a
-self-turning page. The first drawing of a lesson is slow; later ones brisker
+lines, `LOOK` (1.4 s) after a finished mark, `TURN` (1.3 s) holding the
+finished board after a right answer before the page turns, `AUTO_TURN` (2.5 s)
+for a self-turning page or a rule card to read. The first drawing of a lesson is slow; later ones brisker
 (`time` on `Tri.draw`). The header stays open while the bird speaks; close it
 (`K.collapseHeader`) only when the figure needs the whole board.
 
@@ -178,7 +181,7 @@ rules a section author actually trips on:
 
 ## 7. Definition of done for a section
 
-- [ ] Every page reaches its Next (or turns itself) at full speed AND under
+- [ ] Every page turns itself after its right answer at full speed AND under
       Skip; Replay and a page-bar jump open on a true board (`stage`).
 - [ ] Every mark lands on the word that names it; nothing appears unspoken.
 - [ ] One thing lit at a time; every highlight in the part's own ink.

@@ -309,7 +309,7 @@
                 one, 3⁄11 and 5⁄8 rise in below it on the right, 11 and 8 are ringed, then
                 "→ unlike fractions".
        both   · the rule being said comes forward and the other one steps back, one and then
-                the other; then both stay forward for Next.
+                the other; then both stay forward as the page turns.
      ============================================================ */
   K.scene({ id: 'w3', sec: 'warmup', pearl: 2, async run() {
     await K.fresh();
@@ -637,21 +637,26 @@
   } });
 
   /* ============================================================
-     w5 · Flip two cards at a time: find the like pairs (p11–13)
+     w5 · A memory game: flip two cards at a time, find the like pairs (p11–13)
+     A real memory game, so it gives no hints: no hand pointing at a card, no spoken clue, nothing
+     lit on the cards. The cards are dealt in a new order every game. A pair that isn't like stays
+     face up a moment, so it can be remembered, then turns back over; a like pair turns green.
      ============================================================ */
   K.scene({ id: 'w5', sec: 'warmup', pearl: 4, async run() {
     await K.fresh();
     const vals = [[1, 12], [3, 8], [2, 5], [4, 5], [7, 8], [1, 3], [5, 12], [2, 3]];
+    const pairs = [[0, 6], [1, 4], [2, 3], [5, 7]];          // the like pairs, by index in vals
     const pos = [[636, 430], [852, 430], [1068, 430], [1284, 430], [636, 690], [852, 690], [1068, 690], [1284, 690]];
-    const cards = vals.map((v, i) => {
-      const el = UI.add('button', 'mcard',
-        '<div class="mc-in"><div class="mc-b">?</div><div class="mc-f"><span class="frac"><span>' + v[0] +
-        '</span><span class="bar"></span><span class="den-hl">' + v[1] + '</span></span></div></div>');
+    /* the deal: which value lies in each place (cards are built in reading order, for the keyboard) */
+    const deal = G.shuffle(vals.map((v, i) => i));
+    const cards = pos.map((at, k) => {
+      const vi = deal[k], v = vals[vi];
+      const el = UI.add('button', 'mcard', '<div class="mc-in"><div class="mc-b">?</div><div class="mc-f">' + F(v[0], v[1]) + '</div></div>');
       el.type = 'button';
       el.setAttribute('aria-label', T('cardHidden'));
-      UI.place(el, pos[i][0], pos[i][1]);
+      UI.place(el, at[0], at[1]);
       gsap.set(el, { autoAlpha: 0 });
-      return { el, inner: el.querySelector('.mc-in'), n: v[0], d: v[1], up: false, done: false };
+      return { el, inner: el.querySelector('.mc-in'), at, vi, n: v[0], d: v[1], up: false, done: false };
     });
     const els = cards.map((c) => c.el);
     const flip = (c, up) => {
@@ -666,13 +671,13 @@
         { autoAlpha: 1, scale: 1, rotation: 0, duration: M.dur(0.45), ease: 'back.out(1.6)', stagger: { each: 0.06, from: 'random' } })
     } });
 
-    let tries = 0, matched = 0;
+    let misses = 0, matched = 0;
     const autoPick = (first) => () => {
       if (!first) return cards.findIndex((c) => !c.done && !c.up);
-      const wrongTry = G.opts.auto === 'wrong' && tries === 0;
-      return cards.findIndex((c) => !c.done && !c.up && (wrongTry ? c.d !== first.d : c.d === first.d));
+      const missTry = G.opts.auto === 'wrong' && misses === 0;
+      return cards.findIndex((c) => !c.done && !c.up && (missTry ? c.d !== first.d : c.d === first.d));
     };
-    const nudge = UI.Hand.arm(() => { const c = cards.find((q) => !q.done && !q.up); return c && c.el; }, { delay: P.NUDGE });
+    G.bus.emit('await', true);                     // the game waits on the learner: the fish may think, then doze
     try {
       while (matched < 4) {
         const a = cards[await K.waitClick(els, autoPick(null))];
@@ -689,33 +694,31 @@
           [a, b].forEach((c) => { const p = K.at(c.el); G.Fx.burst(p.x, p.y, { n: 8, spread: 120 }); });
           K.swell([a.el, b.el], 1.08);
         } else {
-          tries++;
-          [a, b].forEach((c) => c.el.classList.add('is-wrong'));
-          sfx().wrong();
-          UI.shake(a.el); UI.shake(b.el);
-          await K.wrong('w5Wrong', { on: {
-            denominators: () => K.swell([a.el, b.el].map((e) => e.querySelector('.den-hl')), 1.45)
-          } });
-          [a, b].forEach((c) => c.el.classList.remove('is-wrong'));
+          /* not a like pair, and that's all: a soft "not these two", both stay up a moment to be
+             remembered, then turn back over. No red, no shake, no spoken clue. */
+          misses++;
+          sfx().miss({ el: b.el });
+          await K.wait(P.PEEK);
           await K.anim(gsap.timeline().add(flip(a, false), 0).add(flip(b, false), 0.05));
           a.el.disabled = false; b.el.disabled = false;
         }
       }
-    } finally { nudge.stop(); }
+    } finally { G.bus.emit('await', false); }
 
     /* the pairs gather into four green holders */
-    const groups = [[0, 6], [1, 4], [2, 3], [5, 7]];
     const gx = [450, 790, 1130, 1470];
-    const holders = groups.map((g, k) => {
-      const el = UI.add('div', 'mpair', F(cards[g[0]].n, cards[g[0]].d) + F(cards[g[1]].n, cards[g[1]].d));
+    const card = (vi) => cards.find((c) => c.vi === vi);
+    const holders = pairs.map((g, k) => {
+      const el = UI.add('div', 'mpair', F(vals[g[0]][0], vals[g[0]][1]) + F(vals[g[1]][0], vals[g[1]][1]));
       UI.place(el, gx[k], 600);
       gsap.set(el, { autoAlpha: 0 });
       return el;
     });
     const tl = gsap.timeline();
     tl.add(() => sfx().swoosh(), 0);
-    groups.forEach((g, k) => g.forEach((ci, j) => {
-      tl.to(cards[ci].el, { x: gx[k] + (j ? 62 : -62) - pos[ci][0], y: 600 - pos[ci][1], scale: 0.82, duration: M.dur(0.6), ease: 'power2.inOut' }, k * 0.1);
+    pairs.forEach((g, k) => g.forEach((vi, j) => {
+      const c = card(vi);
+      tl.to(c.el, { x: gx[k] + (j ? 62 : -62) - c.at[0], y: 600 - c.at[1], scale: 0.82, duration: M.dur(0.6), ease: 'power2.inOut' }, k * 0.1);
     }));
     tl.to(els, { autoAlpha: 0, duration: M.dur(0.25) }, '>-0.05');
     tl.fromTo(holders, { autoAlpha: 0, scale: 0.9 }, { autoAlpha: 1, scale: 1, duration: M.dur(0.35), ease: 'back.out(2)', stagger: 0.06 }, '<');

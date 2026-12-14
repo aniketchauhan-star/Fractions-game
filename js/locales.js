@@ -14,7 +14,6 @@ window.LOCALE = {
     titleSubtract: "Subtract",
     titleRibbon: "Like Fractions",
     start: "Start",
-    next: "Next",
     check: "Check",
     hearAgain: "Hear it again",
     music: "Music on or off",
@@ -82,7 +81,6 @@ window.LOCALE = {
     w4Ask: "Now sort these pairs. Like or unlike?",
     w4Right: "All sorted. Well done!",
     w5Ask: "Last one! Flip two cards at a time. Find the like pairs.",
-    w5Wrong: "Not a pair. Look at the denominators.",
     w5Right: "Well done! You found all the like pairs. Next, let’s add like fractions.",
 
     /* ---------- Adding · Worked example (pages 14–33) ---------- */
@@ -159,7 +157,7 @@ window.LOCALE = {
       files: [
         "fbNotQuite", "fbCorrect",
         "w1Ask", "w1Right", "w1Wrong", "w1Num", "w1Den", "w2Ask", "w2Right", "w3Ask", "w3Right", "w3Unlike", "w3Sum",
-        "w4Ask", "w4Right", "w5Ask", "w5Wrong", "w5Right",
+        "w4Ask", "w4Right", "w5Ask", "w5Right",
         "a1Ask", "a1Right", "a2Ask", "a2Right", "a3Intro", "a3Tap", "a3TapOther", "a3Both",
         "a3Ask", "a3Right", "a4Intro", "a4First", "a4Then", "a4Together", "a4Rule",
         "a5Tap", "a5OneMore", "a5Ask", "a5Right", "a5Rule",

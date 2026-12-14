@@ -458,10 +458,7 @@ button:focus-visible, [role="button"]:focus-visible, [role="slider"]:focus-visib
 .mcard .mc-f .frac { font-size: 1em; margin: 0; }
 .mcard .mc-f .frac .bar { height: 8px; margin: 6px 0; min-width: 1.1em; }
 .mcard.is-right .mc-f { background: linear-gradient(180deg, #ecfff4 0%, #c8f2da 100%); box-shadow: inset 0 0 0 6px var(--green), 0 10px 0 rgba(10, 110, 60, .3), 0 0 26px rgba(60, 230, 150, .5); color: #0c6a3f; }
-.mcard.is-wrong .mc-f { background: linear-gradient(180deg, #fff2f0 0%, #ffd4cf 100%); box-shadow: inset 0 0 0 6px var(--wrong), 0 10px 0 rgba(160, 30, 30, .3); color: #b3242a; }
 .mcard.is-done { pointer-events: none; cursor: default; }
-.mcard .den-hl { border-radius: 10px; padding: 0 6px; }
-.mcard.is-wrong .den-hl { background: rgba(255, 90, 95, .22); }
 
 /* pair holder after memory */
 .mpair {
@@ -539,34 +536,6 @@ button:focus-visible, [role="button"]:focus-visible, [role="slider"]:focus-visib
 
 /* labels under tanks */
 .tlabel { position: absolute; font-size: 30px; font-weight: 600; color: #e9fbff; text-shadow: 0 3px 8px rgba(0, 40, 100, .7); white-space: nowrap; }
-
-/* next button: a round, glossy yellow button drawn in CSS (no image), a white play arrow on it */
-.btn-next {
-  position: absolute; left: 1728px; top: 902px; width: 144px; height: 144px; border: 0; padding: 0; cursor: pointer;
-  z-index: 50; border-radius: 50%;
-  background: radial-gradient(circle at 50% 24%, #fffbd8 0%, #ffe970 22%, #ffd02a 52%, #fbb000 82%, #f29d00 100%);
-  box-shadow:
-    inset 0 0 0 6px #fff3ae,                    /* the light rim */
-    inset 0 -14px 16px rgba(205, 112, 0, .42),  /* the lower face in shade */
-    0 0 0 5px #e09000,                          /* the dark gold edge */
-    0 10px 0 #a35b00,                           /* its thickness */
-    0 18px 28px rgba(0, 30, 80, .45);           /* its shadow */
-}
-.btn-next::before { /* the gloss across the top */
-  content: ""; position: absolute; left: 20%; right: 20%; top: 8%; height: 31%; border-radius: 50%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .08)); pointer-events: none;
-}
-.btn-next .nb-ico { /* the arrow: a rounded triangle, outlined and set into the face by drop-shadows */
-  position: absolute; left: 50%; top: 50%; width: 100px; height: 100px; margin: -51px 0 0 -49px; pointer-events: none;
-  filter: drop-shadow(3px 0 0 #9a5600) drop-shadow(-3px 0 0 #9a5600) drop-shadow(0 3px 0 #9a5600) drop-shadow(0 -3px 0 #9a5600) drop-shadow(0 5px 0 rgba(130, 70, 0, .45));
-}
-.btn-next .nb-ico::before { /* placed by its centroid (49, 50), so it looks centred on the face */
-  content: ""; position: absolute; inset: 0; background: #ffffff;
-  clip-path: path("M30 27Q30 17 38.7 22L78.3 45Q87 50 78.3 55L38.7 78Q30 83 30 73Z");
-}
-.btn-next .ring { position: absolute; inset: -6px; border-radius: 50%; border: 6px solid rgba(255, 226, 110, .95); opacity: 0; pointer-events: none; }
-.btn-next:hover { filter: brightness(1.05) saturate(1.06); }
-.btn-next:focus-visible { outline: 6px solid #ffffff; outline-offset: 10px; }
 
 /* teaching labels hung on a brace beside a glass: the word, its number, what that number counts,
    in the game's outlined lettering (no box), flush against the brace */

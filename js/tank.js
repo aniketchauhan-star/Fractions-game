@@ -1,4 +1,8 @@
 /* tank.js — glass tanks with real-feeling water.
+   A tank is seen straight from the front, the basic shape of the storyboard's fraction tanks:
+   straight walls, a flat floor, a thin rim across the top and straight level lines, so every
+   part is exactly the same size as every other (no rounded floor or rim ellipse to make the
+   bottom or top part look bigger).
    Water is computed as polygons: the tank interior clipped by a world-horizontal
    surface whose height is solved from the volume, so water stays level when a
    tank tilts. Layers of different colours stack; pours move volume between tanks. */
@@ -6,13 +10,17 @@
   'use strict';
   const G = window.G, M = G.M, Flow = G.Flow;
 
-  /* surf: the top of the water seen from a little above, a lighter tint of the body */
+  /* fill: the water itself (index.html's gradients); mem: the same water paler, for what a tank
+     held before (a memory, or a part taken away). It is opaque, so its colour holds over the blue
+     sea instead of washing out to the same pale blue. solid / fade: flat versions of the two. */
   const COL = (G.WATER = {
-    teal: { fill: 'url(#wTeal)', solid: '#22cdb7', fade: '#bdf2e9', deep: '#0d9684', surf: '#93f3e3' },
-    blue: { fill: 'url(#wBlue)', solid: '#4a7cf6', fade: '#cddbff', deep: '#1d40bd', surf: '#a7c2ff' },
-    purple: { fill: 'url(#wPurple)', solid: '#9a66f2', fade: '#e3d4ff', deep: '#5d2fbd', surf: '#d0b6ff' },
-    coral: { fill: 'url(#wCoral)', solid: '#f4675a', fade: '#ffd3cd', deep: '#cc3830', surf: '#ffb7ad' }
+    teal: { fill: 'url(#wTeal)', mem: 'url(#wTealFade)', solid: '#22cdb7', fade: '#7ae1d4' },
+    blue: { fill: 'url(#wBlue)', mem: 'url(#wBlueFade)', solid: '#4a7cf6', fade: '#92b0fa' },
+    purple: { fill: 'url(#wPurple)', mem: 'url(#wPurpleFade)', solid: '#9a66f2', fade: '#c2a3f7' },
+    coral: { fill: 'url(#wCoral)', mem: 'url(#wCoralFade)', solid: '#f4675a', fade: '#f8a49c' }
   });
+  /* how much white goes into faded water, and how strongly a memory shows */
+  const FADE_MIX = 0.38, MEM_A = 0.92;
 
   /* shared paint for every glass: walls, floor, highlights and the water's depth */
   (function paint() {
@@ -22,16 +30,29 @@
       const lg = G.s('linearGradient', { id, x1: 0, y1: 0, x2, y2 }, defs);
       stops.forEach((s) => G.s('stop', { offset: s[0], 'stop-color': s[1], 'stop-opacity': s[2] }, lg));
     };
-    /* the glass body: bright at the edges where light skims the curve, clearer in the middle */
+    /* the back pane, seen through the front one: bright near the walls, clearer in the middle */
     lin('tkBack', 1, 0, [[0, '#ffffff', 0.66], [0.1, '#effbff', 0.4], [0.32, '#e2f7ff', 0.23], [0.62, '#e2f7ff', 0.19], [0.86, '#effbff', 0.32], [1, '#ffffff', 0.62]]);
+    /* the walls seen end on: lit along their outer edge */
     lin('tkWallL', 1, 0, [[0, '#ffffff', 0.85], [1, '#e2f7ff', 0.32]]);
     lin('tkWallR', 1, 0, [[0, '#e2f7ff', 0.3], [1, '#ffffff', 0.8]]);
     lin('tkBase', 0, 1, [[0, '#ffffff', 0.85], [0.45, '#dcf5ff', 0.6], [1, '#b4e4fa', 0.75]]);
-    lin('tkFloor', 0, 1, [[0, '#ffffff', 0.12], [1, '#ffffff', 0.35]]);
     /* water: a lit band under the surface, darker towards the floor */
     lin('tkDepth', 0, 1, [[0, '#ffffff', 0.2], [0.14, '#ffffff', 0], [0.55, '#062a6e', 0.05], [1, '#03205a', 0.32]]);
     lin('tkSheen', 0, 1, [[0, '#ffffff', 0], [0.1, '#ffffff', 0.95], [0.72, '#ffffff', 0.6], [1, '#ffffff', 0]]);
-    lin('tkRim', 0, 1, [[0, '#ffffff', 0.95], [1, '#d6f4ff', 0.55]]);
+    lin('tkRim', 0, 1, [[0, '#ffffff', 0.95], [1, '#d6f4ff', 0.6]]);
+    /* sunlight falling down through the water */
+    lin('tkShaft', 0, 1, [[0, '#ffffff', 0.24], [0.5, '#ffffff', 0.08], [1, '#ffffff', 0]]);
+    /* faded water: each water gradient in index.html again, with some white mixed into every stop */
+    const pale = (hex) => {
+      const v = parseInt(hex.replace('#', ''), 16);
+      return '#' + [16, 8, 0].map((s) => Math.round(((v >> s) & 255) + (255 - ((v >> s) & 255)) * FADE_MIX).toString(16).padStart(2, '0')).join('');
+    };
+    ['Teal', 'Blue', 'Purple', 'Coral'].forEach((name) => {
+      const src = document.getElementById('w' + name);
+      if (!src) return;
+      const lg = G.s('linearGradient', { id: 'w' + name + 'Fade', x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
+      src.querySelectorAll('stop').forEach((s) => G.s('stop', { offset: s.getAttribute('offset'), 'stop-color': pale(s.getAttribute('stop-color')) }, lg));
+    });
     /* a counting coin: gold, lit from the top left */
     const coin = G.s('radialGradient', { id: 'tkCoin', cx: 0.38, cy: 0.3, r: 0.78 }, defs);
     [[0, '#fff7cc'], [0.42, '#ffd94d'], [1, '#f0a200']].forEach((s) => G.s('stop', { offset: s[0], 'stop-color': s[1] }, coin));
@@ -69,23 +90,17 @@
     }
     return null;
   }
-  /* bow the cut edge into the near half of a level ellipse (a boundary seen from a little above) */
-  function bow(poly, nx, ny, c, ry) {
-    const ch = chordOf(poly, nx, ny, c);
-    if (!ch) return poly;
-    const a = poly[ch.i], b = poly[(ch.i + 1) % poly.length];
-    const K = 14, pts = [];
-    for (let k = 1; k < K; k++) {
-      const u = k / K, off = ry * 2 * Math.sqrt(u * (1 - u));
-      pts.push([a[0] + (b[0] - a[0]) * u - nx * off, a[1] + (b[1] - a[1]) * u - ny * off]);
-    }
-    return poly.slice(0, ch.i + 1).concat(pts, poly.slice(ch.i + 1));
-  }
   const f1 = (v) => Math.round(v * 10) / 10;
   const pts = (P) => P.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
   const line = (P) => 'M' + P.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L');
-  /* half an ellipse from its left end to its right: 'front' bows down, 'back' bows up */
-  const arc = (cx, cy, rx, ry, side) => 'M' + f1(cx - rx) + ' ' + f1(cy) + 'A' + f1(rx) + ' ' + f1(ry) + ' 0 0 ' + (side === 'front' ? 0 : 1) + ' ' + f1(cx + rx) + ' ' + f1(cy);
+  /* a rectangle with round corners: radius rt at the top two, rb at the bottom two */
+  const rrect = (l, t, r, b, rt, rb) => 'M' + f1(l + rt) + ' ' + f1(t) + 'H' + f1(r - rt) +
+    'A' + f1(rt) + ' ' + f1(rt) + ' 0 0 1 ' + f1(r) + ' ' + f1(t + rt) + 'V' + f1(b - rb) +
+    'A' + f1(rb) + ' ' + f1(rb) + ' 0 0 1 ' + f1(r - rb) + ' ' + f1(b) + 'H' + f1(l + rb) +
+    'A' + f1(rb) + ' ' + f1(rb) + ' 0 0 1 ' + f1(l) + ' ' + f1(b - rb) + 'V' + f1(t + rt) +
+    'A' + f1(rt) + ' ' + f1(rt) + ' 0 0 1 ' + f1(l + rt) + ' ' + f1(t) + 'Z';
+  /* soft shafts of light in the water: where each sits across the tank, and how wide it is */
+  const SHAFTS = [{ u: 0.22, w: 0.08 }, { u: 0.5, w: 0.05 }, { u: 0.75, w: 0.065 }];
   const cloneL = (L) => L.map((l) => ({ n: l.n, c: l.c, faded: !!l.faded }));
   function removeTop(L, n) {
     const out = cloneL(L); let r = n;
@@ -106,19 +121,21 @@
       this.w = o.w || 190; this.h = o.h || 420;
       this.x = o.x; this.y = o.y;
       this.layers = cloneL(o.layers || []);
-      /* a round glass seen from a little above: the rim, every level line and the water's
-         surface are ellipses with the same squash (ery : outer radius) */
-      const t = 9, W = this.w, H = this.h;
-      const ery = Math.max(5, Math.round(W * 0.07));
-      const baseT = Math.round(G.clamp(W * 0.075, 6, 15));
-      const g = (this.g = { t, ery, baseT, x0: t + 2, x1: W - t - 2, yRim: ery + 7, yBot: H - ery - baseT - 3 });
+      /* seen straight from the front: glass walls t thick, a thin rim across the top, a heavy
+         floor. The inside is a plain rectangle from the rim down to the floor, cut into equal
+         parts by straight lines: a full tank fills it to the rim. */
+      const W = this.w, H = this.h;
+      const t = Math.round(G.clamp(W * 0.042, 5, 10));       // the walls
+      const rimH = Math.round(G.clamp(W * 0.032, 5, 8));     // the rim
+      const baseT = Math.round(G.clamp(W * 0.07, 7, 16));    // the floor
+      const g = (this.g = { t, rimH, baseT, x0: 3 + t, x1: W - 3 - t, yTop: 3, yBase: H - 9 });
+      g.yRim = g.yTop + rimH;                      // the top of the inside, under the rim
+      g.yBot = g.yBase - baseT;                    // the floor the water stands on
       g.inW = g.x1 - g.x0;
-      g.orx = W / 2 - 3;
-      g.irx = g.inW / 2;
-      g.iry = ery * g.irx / g.orx;
-      g.yB = g.yBot + baseT;                       // centre of the outer foot ellipse
-      g.yFull = g.yRim + g.iry + 10;
-      g.partH = (g.yBot - g.yFull) / this.parts;
+      g.rOut = Math.round(G.clamp(W * 0.1, 8, 24)); // the glass's outer corners at the foot
+      g.rTop = Math.round(rimH * 0.6);             // the rim's rounded ends
+      g.rIn = Math.min(4, t * 0.5);                // the inside corners at the floor (too small to change a part)
+      g.partH = (g.yBot - g.yRim) / this.parts;
       g.partA = g.inW * g.partH;
       this.R = [[g.x0, g.yRim], [g.x1, g.yRim], [g.x1, g.yBot], [g.x0, g.yBot]];
       this.pose = { x: 0, y: 0, rot: 0, s: 1 };
@@ -140,80 +157,82 @@
       el.setAttribute('aria-label', G.T('tankLabel'));
       const svg = (this.svg = G.s('svg', { width: W, height: H, viewBox: '0 0 ' + W + ' ' + H, style: 'left:0;top:0' }, el));
       const defs = G.s('defs', null, svg);
-      const cx = W / 2, wide = { fill: 'none', 'stroke-linecap': 'round' };
-      /* inside the glass: straight walls down to the near half of the floor ellipse */
+      const cx = W / 2, wide = { fill: 'none', 'stroke-linecap': 'round' }, flat = { fill: 'none', 'stroke-linecap': 'butt' };
+      const body = this._body(0), cav = rrect(g.x0, g.yRim, g.x1, g.yBot, 0, g.rIn);
+      /* the inside of the glass: straight walls down to a flat floor */
       const cp = G.s('clipPath', { id: id + 'c' }, defs);
-      G.s('path', { d: 'M' + g.x0 + ' ' + f1(g.yRim - g.iry - 2) + 'H' + g.x1 + 'V' + g.yBot + 'A' + f1(g.irx) + ' ' + f1(g.iry) + ' 0 0 1 ' + g.x0 + ' ' + g.yBot + 'Z' }, cp);
-      /* the water itself (for the light ripples) */
+      G.s('path', { d: cav }, cp);
+      /* the glass's outline, so its walls and floor keep the round corners at the foot */
+      const op = G.s('clipPath', { id: id + 'o' }, defs);
+      G.s('path', { d: body }, op);
+      /* the water itself (for the light falling through it) */
       const wc = G.s('clipPath', { id: id + 'w' }, defs);
       this.wClip = G.s('polygon', null, wc);
-      const body = this._body(0);
 
-      this.shadow = G.s('ellipse', { cx, cy: f1(g.yB + g.ery + 3), rx: f1(W * 0.5), ry: Math.max(7, g.ery), fill: 'rgba(0,30,80,.32)', filter: 'url(#tinyBlur)' }, svg);
-      /* light thrown through the water onto the sand */
-      this.glowFloor = G.s('ellipse', { cx, cy: f1(g.yB + g.ery + 2), rx: f1(W * 0.34), ry: Math.max(4, g.ery * 0.55), opacity: 0, filter: 'url(#tinyBlur)' }, svg);
+      /* its shadow on the sand, and the light thrown through the water onto it */
+      const sRy = G.clamp(W * 0.034, 4, 8);
+      this.shadow = G.s('ellipse', { cx, cy: f1(g.yBase + 2), rx: f1(W * 0.49), ry: f1(sRy), fill: 'rgba(0,30,80,.32)', filter: 'url(#tinyBlur)' }, svg);
+      this.glowFloor = G.s('ellipse', { cx, cy: f1(g.yBase + 2), rx: f1(W * 0.34), ry: f1(sRy * 0.6), opacity: 0, filter: 'url(#tinyBlur)' }, svg);
 
-      /* the back of the glass: the far wall, a reflection on it, the floor, the rim's far edge */
+      /* the back of the glass: the far pane seen through the near one, and a reflection on it */
       this.back = G.s('g', null, svg);
-      G.s('path', { d: body, fill: 'url(#tkBack)' }, this.back);
-      G.s('rect', { x: f1(g.x1 - g.inW * 0.2), y: f1(g.yRim + g.iry + 10), width: f1(Math.max(3, g.inW * 0.05)), height: f1(Math.max(10, (g.yBot - g.yRim) * 0.6)), rx: 2, fill: 'url(#tkSheen)', opacity: 0.3 }, this.back);
-      G.s('ellipse', { cx, cy: g.yBot, rx: f1(g.irx), ry: f1(g.iry), fill: 'url(#tkFloor)', stroke: 'rgba(255,255,255,.55)', 'stroke-width': 2 }, this.back);
-      G.s('path', Object.assign({ d: arc(cx, g.yRim, g.irx, g.iry, 'back'), stroke: 'rgba(255,255,255,.65)', 'stroke-width': 2 }, wide), this.back);
+      G.s('path', { d: cav, fill: 'url(#tkBack)' }, this.back);
+      G.s('rect', { x: f1(g.x1 - g.inW * 0.2), y: f1(g.yRim + 10), width: f1(Math.max(3, g.inW * 0.05)), height: f1(Math.max(10, (g.yBot - g.yRim) * 0.6)), rx: 2, fill: 'url(#tkSheen)', opacity: 0.3 }, this.back);
 
-      this.memG = G.s('g', { opacity: 0.42, 'clip-path': 'url(#' + id + 'c)' }, svg);
+      this.memG = G.s('g', { opacity: MEM_A, 'clip-path': 'url(#' + id + 'c)' }, svg);
       this.waterG = G.s('g', { 'clip-path': 'url(#' + id + 'c)' }, svg);
       this.polyG = G.s('g', null, this.waterG);
       this.polys = [];
       this.depth = G.s('polygon', { fill: 'url(#tkDepth)' }, this.waterG);
-      this.caus = G.s('g', Object.assign({ 'clip-path': 'url(#' + id + 'w)', stroke: '#ffffff', 'stroke-linejoin': 'round' }, wide), this.waterG);
-      this.causEls = [];
-      /* broken strokes, so the light reads as glints and never as extra part lines */
-      for (let i = 0; i < 4; i++) this.causEls.push(G.s('path', { 'stroke-width': i < 2 ? 2.4 : 1.6, 'stroke-dasharray': i < 2 ? '9 15' : '5 19' }, this.caus));
+      /* sunlight in soft shafts: they run down through the water, never across it, so they can't
+         be taken for part lines */
+      this.caus = G.s('g', { 'clip-path': 'url(#' + id + 'w)', fill: 'url(#tkShaft)' }, this.waterG);
+      this.causEls = SHAFTS.map(() => G.s('polygon', null, this.caus));
       this.bubG = G.s('g', { fill: 'rgba(255,255,255,.32)', stroke: 'rgba(255,255,255,.85)', 'stroke-width': 1.3 }, this.waterG);
-      /* the top of the water: a lit ellipse, a bright near edge (the meniscus), a glint */
+      /* the top of the water, seen from the side: a bright line where it meets the air (the
+         meniscus), lit water just under it, a glint on it */
       this.surfG = G.s('g', null, this.waterG);
-      this.surfFill = G.s('polygon', { opacity: 0.94 }, this.surfG);
-      this.surfBack = G.s('path', Object.assign({ stroke: 'rgba(255,255,255,.6)', 'stroke-width': 2 }, wide), this.surfG);
-      this.surfSoft = G.s('path', Object.assign({ stroke: 'rgba(255,255,255,.3)', 'stroke-width': 8 }, wide), this.surfG);
+      this.surfSoft = G.s('path', Object.assign({ stroke: 'rgba(255,255,255,.26)', 'stroke-width': 8 }, wide), this.surfG);
       this.surf = G.s('path', Object.assign({ stroke: 'rgba(255,255,255,.95)', 'stroke-width': 3, 'stroke-linejoin': 'round' }, wide), this.surfG);
-      this.glint = G.s('path', Object.assign({ stroke: '#ffffff', 'stroke-width': 3.4, opacity: 0.8 }, wide), this.surfG);
+      this.glint = G.s('path', Object.assign({ stroke: '#ffffff', 'stroke-width': 4.2, opacity: 0.9 }, wide), this.surfG);
       this.flashG = G.s('g', { 'clip-path': 'url(#' + id + 'c)' }, svg);
-      /* the part lines: the near half of each level ellipse, with a hairline shadow under it */
-      this.linesG = G.s('g', wide, svg);
+      /* the part lines: straight across from wall to wall, each with a hairline shadow under it */
+      this.linesG = G.s('g', flat, svg);
       for (let k = 1; k < this.parts; k++) {
-        const d = arc(cx, g.yBot - k * g.partH, g.irx, g.iry, 'front');
+        const d = 'M' + g.x0 + ' ' + f1(g.yBot - k * g.partH) + 'H' + g.x1;
         G.s('path', { d, stroke: 'rgba(8,48,110,.3)', 'stroke-width': 2.4, transform: 'translate(0 1.8)' }, this.linesG);
         G.s('path', { d, stroke: 'rgba(255,255,255,.93)', 'stroke-width': 2.6 }, this.linesG);
       }
 
-      /* the front of the glass: its edge, the walls' thickness, the heavy foot, highlights, the lip */
+      /* the front of the glass: its edge (first, so ghost() can find it), the walls' thickness,
+         the heavy floor, the rim, highlights, the bright outline */
       this.front = G.s('g', null, svg);
       G.s('path', { d: body, fill: 'none', stroke: 'rgba(6,55,115,.42)', 'stroke-width': 7 }, this.front);
-      this.walls = G.s('g', null, this.front);
-      G.s('rect', { x: 3, y: g.yRim, width: g.x0 - 3, height: g.yBot - g.yRim, fill: 'url(#tkWallL)' }, this.walls);
-      G.s('rect', { x: g.x1, y: g.yRim, width: W - 3 - g.x1, height: g.yBot - g.yRim, fill: 'url(#tkWallR)' }, this.walls);
-      const footD = 'M3 ' + g.yBot + 'H' + g.x0 + 'A' + f1(g.irx) + ' ' + f1(g.iry) + ' 0 0 0 ' + g.x1 + ' ' + g.yBot + 'H' + (W - 3) + 'V' + g.yB + 'A' + f1(g.orx) + ' ' + g.ery + ' 0 0 1 3 ' + g.yB + 'Z';
-      this.base = G.s('g', null, this.front);
-      G.s('path', { d: footD, fill: 'url(#tkBase)' }, this.base);
-      this.footTint = G.s('path', { d: footD, opacity: 0 }, this.base);
-      G.s('path', Object.assign({ d: arc(cx, g.yBot, g.irx, g.iry, 'front'), stroke: 'rgba(255,255,255,.8)', 'stroke-width': 2.2 }, wide), this.base);
-      G.s('path', Object.assign({ d: 'M' + f1(cx - g.orx * 0.78) + ' ' + f1(g.yB + g.ery * 0.62) + 'Q' + f1(cx - g.orx * 0.45) + ' ' + f1(g.yB + g.ery * 1.02) + ' ' + f1(cx - g.orx * 0.12) + ' ' + f1(g.yB + g.ery * 1.02), stroke: '#ffffff', 'stroke-width': 2.6, opacity: 0.85 }, wide), this.base);
-      this.outline = G.s('path', { d: body, fill: 'none', stroke: '#e9fbff', 'stroke-width': 3.6 }, this.front);
+      const glass = G.s('g', { 'clip-path': 'url(#' + id + 'o)' }, this.front);
+      this.walls = G.s('g', null, glass);
+      G.s('rect', { x: 3, y: g.yRim, width: g.t, height: g.yBot - g.yRim, fill: 'url(#tkWallL)' }, this.walls);
+      G.s('rect', { x: g.x1, y: g.yRim, width: g.t, height: g.yBot - g.yRim, fill: 'url(#tkWallR)' }, this.walls);
+      /* the inner face of each wall: a fine line of light */
+      G.s('path', Object.assign({ d: 'M' + f1(g.x0 + 0.6) + ' ' + g.yRim + 'V' + g.yBot + 'M' + f1(g.x1 - 0.6) + ' ' + g.yRim + 'V' + g.yBot,
+        stroke: 'rgba(255,255,255,.55)', 'stroke-width': 1.4 }, flat), this.walls);
+      this.base = G.s('g', null, glass);
+      G.s('rect', { x: 3, y: g.yBot, width: W - 6, height: g.yBase + 2 - g.yBot, fill: 'url(#tkBase)' }, this.base);
+      /* light along the floor's top edge, a glint low on its front */
+      G.s('path', Object.assign({ d: 'M' + g.x0 + ' ' + f1(g.yBot + 1.2) + 'H' + g.x1, stroke: 'rgba(255,255,255,.85)', 'stroke-width': 2.2 }, flat), this.base);
+      G.s('path', Object.assign({ d: 'M' + f1(3 + g.rOut * 0.85) + ' ' + f1(g.yBase - g.baseT * 0.32) + 'H' + f1(W * 0.42), stroke: '#ffffff', 'stroke-width': 2.4, opacity: 0.75 }, wide), this.base);
+      /* the rim: a thin band of glass across the top, lit along its top edge, shaded under it */
+      this.rim = G.s('g', null, this.front);
+      G.s('path', { d: rrect(3, g.yTop, W - 3, g.yRim + 0.5, g.rTop, 0), fill: 'url(#tkRim)', opacity: 0.85 }, this.rim);
+      G.s('path', Object.assign({ d: 'M' + g.x0 + ' ' + f1(g.yRim + 1) + 'H' + g.x1, stroke: 'rgba(6,55,115,.3)', 'stroke-width': 1.8 }, flat), this.rim);
+      G.s('path', Object.assign({ d: 'M' + f1(3 + g.rTop) + ' ' + f1(g.yTop + 1.4) + 'H' + f1(W - 3 - g.rTop), stroke: '#ffffff', 'stroke-width': 2.6 }, wide), this.rim);
+      /* reflections on the front pane: tall soft strips, down the glass */
       this.sheen = G.s('g', null, this.front);
-      const sTop = g.yRim + g.ery + 12, sH = Math.max(12, g.yBot - 8 - sTop), sw = Math.max(4, g.inW * 0.075);
+      const sTop = g.yRim + 10, sH = Math.max(12, g.yBot - 8 - sTop), sw = Math.max(4, g.inW * 0.075);
       const sx = g.x0 + g.inW * 0.07;
       G.s('rect', { x: f1(sx), y: f1(sTop), width: f1(sw), height: f1(sH), rx: f1(sw / 2), fill: 'url(#tkSheen)', opacity: 0.88 }, this.sheen);
       G.s('rect', { x: f1(sx + sw + 4), y: f1(sTop + 12), width: f1(Math.max(2, sw * 0.32)), height: f1(sH * 0.66), rx: f1(sw * 0.16), fill: 'url(#tkSheen)', opacity: 0.6 }, this.sheen);
       G.s('rect', { x: f1(g.x1 - g.inW * 0.11), y: f1(sTop + sH * 0.12), width: f1(Math.max(2.5, sw * 0.42)), height: f1(sH * 0.5), rx: f1(sw * 0.21), fill: 'url(#tkSheen)', opacity: 0.45 }, this.sheen);
-      /* the lip: a ring of glass between the outer and inner rim ellipses */
-      this.rim = G.s('g', null, this.front);
-      G.s('path', { d: 'M' + 3 + ' ' + g.yRim + 'a' + f1(g.orx) + ' ' + g.ery + ' 0 1 0 ' + f1(g.orx * 2) + ' 0a' + f1(g.orx) + ' ' + g.ery + ' 0 1 0 ' + f1(-g.orx * 2) + ' 0Z' +
-        'M' + g.x0 + ' ' + g.yRim + 'a' + f1(g.irx) + ' ' + f1(g.iry) + ' 0 1 0 ' + f1(g.irx * 2) + ' 0a' + f1(g.irx) + ' ' + f1(g.iry) + ' 0 1 0 ' + f1(-g.irx * 2) + ' 0Z',
-        fill: 'url(#tkRim)', 'fill-rule': 'evenodd', opacity: 0.75 }, this.rim);
-      G.s('path', Object.assign({ d: arc(cx, g.yRim, g.irx, g.iry, 'front'), stroke: 'rgba(255,255,255,.75)', 'stroke-width': 2 }, wide), this.rim);
-      G.s('path', Object.assign({ d: arc(cx, g.yRim, g.orx, g.ery, 'back'), stroke: '#ffffff', 'stroke-width': 3.4 }, wide), this.rim);
-      G.s('path', Object.assign({ d: arc(cx, g.yRim, g.orx, g.ery, 'front'), stroke: 'rgba(6,55,115,.35)', 'stroke-width': 7 }, wide), this.rim);
-      G.s('path', Object.assign({ d: arc(cx, g.yRim, g.orx, g.ery, 'front'), stroke: '#ffffff', 'stroke-width': 4.4 }, wide), this.rim);
+      this.outline = G.s('path', { d: body, fill: 'none', stroke: '#e9fbff', 'stroke-width': 3.6 }, this.front);
 
       this.glowG = G.s('g', { opacity: 0 }, svg);
       G.s('path', { d: this._body(9), fill: 'none', stroke: '#ffd23a', 'stroke-width': 20, opacity: 0.5, filter: 'url(#softBlur)' }, this.glowG);
@@ -252,20 +271,30 @@
        with setMemory(null) once it has. */
     markParts(n, c) {
       this.setMemory(null);
-      this.memG.setAttribute('opacity', 1);        // clearer than a memory: half-strength water colour
+      gsap.set(this.memG, { opacity: 1 });
       const col = COL[c] || COL.teal, els = [];
-      for (let k = 0; k < n; k++) els.push(G.s('path', { d: this._band(k + 1, k), fill: col.solid, 'fill-opacity': 0.5 }, this.memG));
+      for (let k = 0; k < n; k++) els.push(G.s('path', { d: this._band(k + 1, k), fill: col.mem, 'fill-opacity': 0.8 }, this.memG));
       gsap.set(els, { opacity: 0 });
       const tl = gsap.timeline();
       els.forEach((e, i) => tl.to(e, { opacity: 1, duration: M.dur(0.25), ease: 'power2.out' }, i * 0.14));
       return tl;
     }
+    /* what the tank held before, in faded water, layer on layer from the floor (null clears it) */
     setMemory(L) {
+      gsap.killTweensOf(this.memG);                 // a fade still running is superseded
+      gsap.set(this.memG, { opacity: MEM_A });      // gsap's inline opacity would beat the attribute
       this.memG.innerHTML = '';
-      this.memG.setAttribute('opacity', 0.42);
       if (!L) return;
       let k = 0;
-      L.forEach((l) => { G.s('path', { d: this._band(k + l.n, k), fill: COL[l.c].fade }, this.memG); k += l.n; });
+      L.forEach((l) => { G.s('path', { d: this._band(k + l.n, k), fill: COL[l.c].mem }, this.memG); k += l.n; });
+    }
+    /* the memory L fades in (returns the tween); memOut() fades it away and clears it */
+    memIn(L, dur) {
+      this.setMemory(L);
+      return gsap.fromTo(this.memG, { opacity: 0 }, { opacity: MEM_A, duration: M.dur(dur == null ? 0.5 : dur) });
+    }
+    memOut(dur) {
+      return gsap.to(this.memG, { opacity: 0, duration: M.dur(dur == null ? 0.4 : dur), onComplete: () => this.setMemory(null) });
     }
 
     /* ---------- pose ---------- */
@@ -310,94 +339,90 @@
       let cum = 0;
       L.forEach((l) => { cum += l.n * g.partA; cs.push(solve(cum)); });
       const top = L.length - 1;
-      /* each layer is drawn as all the water up to its own top, the highest first; every lower
-         layer goes over it with its top bowed into the near half of a level ellipse */
-      for (let j = 0; j <= top; j++) {
-        const i = top - j, el = this.polys[j];
-        let poly = clipHalf(R, nx, ny, cs[i]);
-        if (poly.length < 3) { el.setAttribute('points', ''); continue; }
-        if (i < top) poly = bow(poly, nx, ny, cs[i], g.iry);
-        el.setAttribute('points', pts(this._sink(poly)));
-        el.setAttribute('fill', L[i].faded ? COL[L[i].c].fade : COL[L[i].c].fill);
-      }
-      const S = [this.surfFill, this.surf, this.surfSoft, this.surfBack, this.glint];
+      const S = [this.surf, this.surfSoft, this.glint];
       if (top < 0) {
         this.depth.setAttribute('points', ''); this.wClip.setAttribute('points', '');
-        S.forEach((e) => e.setAttribute(e === this.surfFill ? 'points' : 'd', ''));
-        this.footTint.setAttribute('opacity', 0); this.glowFloor.setAttribute('opacity', 0);
-        this.causEls.forEach((e) => e.setAttribute('d', ''));
+        S.forEach((e) => e.setAttribute('d', ''));
+        this.glowFloor.setAttribute('opacity', 0);
+        this.causEls.forEach((e) => e.setAttribute('points', ''));
         return;
       }
-      const whole = clipHalf(R, nx, ny, cs[top]);
-      const sunk = pts(this._sink(whole));
-      this.depth.setAttribute('points', sunk);
-      this.wClip.setAttribute('points', sunk);
-      /* the floor and the sand under it pick up the colour of the bottom layer */
+      /* each layer is drawn as all the water up to its own top, the highest first; every lower
+         layer goes over it, so the colours meet in level, straight lines. Only the very top
+         ripples. */
+      const rip = this._ripple(nx, ny, cs[top]);
+      for (let j = 0; j <= top; j++) {
+        const i = top - j, el = this.polys[j];
+        const poly = i === top ? rip.poly : clipHalf(R, nx, ny, cs[i]);
+        if (poly.length < 3) { el.setAttribute('points', ''); continue; }
+        el.setAttribute('points', pts(poly));
+        el.setAttribute('fill', L[i].faded ? COL[L[i].c].mem : COL[L[i].c].fill);
+      }
+      const whole = rip.poly.length >= 3 ? pts(rip.poly) : '';
+      this.depth.setAttribute('points', whole);
+      this.wClip.setAttribute('points', whole);
+      /* the sand under the glass picks up the colour of the bottom layer (the glass floor stays
+         clear, so the bottom part looks no bigger than the others) */
       const low = COL[L[0].c];
-      this.footTint.setAttribute('fill', L[0].faded ? low.fade : low.solid);
-      this.footTint.setAttribute('opacity', L[0].faded ? 0.14 : 0.3);
       this.glowFloor.setAttribute('fill', low.solid);
-      this.glowFloor.setAttribute('opacity', L[0].faded ? 0.12 : 0.32);
+      this.glowFloor.setAttribute('opacity', L[0].faded ? 0.1 : 0.26);
 
-      /* the surface: an ellipse on the level chord, rippling */
-      const ch = chordOf(whole, nx, ny, cs[top]);
-      if (!ch) { S.forEach((e) => e.setAttribute(e === this.surfFill ? 'points' : 'd', '')); }
+      /* the surface: the meniscus along the top, lit water just under it, a glint on it */
+      if (!rip.at) S.forEach((e) => e.setAttribute('d', ''));
       else {
-        const a = ch.ab[0], b = ch.ab[1];
-        const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, hx = (b[0] - a[0]) / 2, hy = (b[1] - a[1]) / 2;
-        const len = Math.hypot(hx, hy) * 2, ry = g.iry;
-        const amp = (Math.abs(this.pose.rot) > 0.5 ? 2.6 : 1.5) + this.agit * 5, ph = this.wavePh;
-        const at = (phi, sx, sy) => {
-          const cu = Math.cos(phi), u = (cu + 1) / 2, s = u * len;
-          const w = amp * (0.35 + 0.65 * Math.sin(Math.PI * u)) * (Math.sin(ph + s * 0.075) * 0.7 + Math.sin(ph * 1.7 + s * 0.17 + 1.3) * 0.3);
-          const k = ry * (sy == null ? 1 : sy) * Math.sin(phi) + w;
-          return [mx + hx * cu * (sx || 1) + nx * k, my + hy * cu * (sx || 1) + ny * k];
-        };
-        const N = 40, ring = [], nearP = [], farP = [];
-        for (let k = 0; k < N; k++) ring.push(at(2 * Math.PI * k / N));
-        for (let k = 0; k <= 20; k++) { nearP.push(at(Math.PI + Math.PI * k / 20)); farP.push(at(Math.PI * k / 20)); }
-        const tl = L[top], c = COL[tl.c];
-        this.surfFill.setAttribute('points', pts(ring));
-        this.surfFill.setAttribute('fill', tl.faded ? c.fade : c.surf);
-        const near = line(nearP);
-        this.surf.setAttribute('d', near); this.surfSoft.setAttribute('d', near);
-        this.surfBack.setAttribute('d', line(farP));
-        const gl = [];
-        for (let k = 0; k <= 6; k++) gl.push(at(Math.PI * (0.6 + 0.26 * k / 6), 0.8, 0.55));
+        const lineP = [], under = [], gl = [];
+        for (let k = 0; k <= 24; k++) { lineP.push(rip.at(k / 24, 0)); under.push(rip.at(k / 24, 3.5)); }
+        for (let k = 0; k <= 6; k++) gl.push(rip.at(0.12 + 0.16 * k / 6, 0.6));
+        this.surf.setAttribute('d', line(lineP));
+        this.surfSoft.setAttribute('d', line(under));
         this.glint.setAttribute('d', line(gl));
       }
 
-      /* light ripples playing just under the surface (upright glasses only) */
+      /* light falling through the water in slow-swaying shafts (upright glasses only) */
       const upright = Math.abs(this.pose.rot) < 0.5;
-      const yTop = g.yBot - this.total() * g.partH, deep = g.yBot - yTop;
-      if (!upright || deep < g.partH * 0.6) this.causEls.forEach((e) => e.setAttribute('d', ''));
+      const yTop = g.yBot - this.total() * g.partH;
+      if (!upright || g.yBot - yTop < g.partH * 0.8) this.causEls.forEach((e) => e.setAttribute('points', ''));
       else {
-        const gap = Math.min(g.partH * 0.42, 13), kx = 2 * Math.PI / Math.max(40, g.inW * 0.6), ph = this.wavePh * 0.55;
+        const ph = this.wavePh * 0.3, lean = g.inW * 0.07;
         this.causEls.forEach((e, i) => {
-          const row = i % 2, dirn = i < 2 ? 1 : -1;
-          const y0 = yTop + g.iry + 7 + row * gap + (i < 2 ? 0 : gap * 0.5);
-          const P = [];
-          for (let x = g.x0 - 4; x <= g.x1 + 4; x += 8) P.push([x, y0 + 2.6 * Math.sin(x * kx + dirn * ph * 2.2 + i * 1.9) + 1.3 * Math.sin(x * kx * 2.3 - dirn * ph * 1.3 + i)]);
-          e.setAttribute('d', line(P));
-          e.setAttribute('stroke-dashoffset', f1(dirn * ph * 14 + i * 7));
-          e.setAttribute('stroke-opacity', (0.3 - row * 0.12).toFixed(2));
+          const x = g.x0 + g.inW * (SHAFTS[i].u + 0.045 * Math.sin(ph + i * 2.1));
+          const w0 = g.inW * SHAFTS[i].w, w1 = w0 * 1.8;
+          e.setAttribute('points', pts([[x - w0 / 2, yTop - 6], [x + w0 / 2, yTop - 6], [x + lean + w1 / 2, g.yBot], [x + lean - w1 / 2, g.yBot]]));
+          e.setAttribute('opacity', (0.6 + 0.4 * Math.sin(ph * 1.4 + i * 1.7)).toFixed(2));
         });
       }
     }
+    /* all the water up to level c (n·p = c), with its top edge rippling: { poly, at }. The
+       ripple is pinned at both walls, so the water meets the glass exactly on its level line;
+       it is a hair's breadth when still and grows while the water is stirred or tipped.
+       at(u, d): the point on the surface at u (0 = left wall, 1 = right wall), d px down into
+       the water; null when the water has no top in view. */
+    _ripple(nx, ny, c) {
+      const poly = clipHalf(this.R, nx, ny, c);
+      const ch = poly.length >= 3 ? chordOf(poly, nx, ny, c) : null;
+      if (!ch) return { poly, at: null };
+      const a = ch.ab[0], b = ch.ab[1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const amp = (Math.abs(this.pose.rot) > 0.5 ? 2.4 : 0.5) + this.agit * 4.5, ph = this.wavePh;
+      const at = (u, d) => {
+        const s = u * len;
+        const w = amp * Math.sqrt(Math.sin(Math.PI * u)) * (Math.sin(ph + s * 0.075) * 0.7 + Math.sin(ph * 1.7 + s * 0.17 + 1.3) * 0.3) - (d || 0);
+        return [a[0] + (b[0] - a[0]) * u + nx * w, a[1] + (b[1] - a[1]) * u + ny * w];
+      };
+      const N = Math.max(8, Math.round(len / 6)), wavy = [];
+      for (let k = 1; k < N; k++) wavy.push(at(k / N));
+      /* the rippling edge goes in place of the flat one, in the polygon's own order */
+      if (ch.ab[0] !== poly[ch.i]) wavy.reverse();
+      return { poly: poly.slice(0, ch.i + 1).concat(wavy, poly.slice(ch.i + 1)), at };
+    }
     /* outer outline of the glass (off widens it, for the glow) */
     _body(off) {
-      const g = this.g, l = 3 - off, r = this.w - 3 + off, rx = g.orx + off, ry = g.ery + off * 0.6;
-      return 'M' + f1(l) + ' ' + g.yRim + 'A' + f1(rx) + ' ' + f1(ry) + ' 0 0 1 ' + f1(r) + ' ' + g.yRim + 'V' + g.yB + 'A' + f1(rx) + ' ' + f1(ry) + ' 0 0 1 ' + f1(l) + ' ' + g.yB + 'Z';
+      const g = this.g;
+      return rrect(3 - off, g.yTop - off, this.w - 3 + off, g.yBase + off, g.rTop + off * 0.6, g.rOut + off);
     }
-    /* water down to the floor: the clip trims it to the near half of the floor ellipse */
-    _sink(poly) {
-      const yb = this.g.yBot, drop = yb + this.g.iry + 3;
-      return poly.map((p) => (p[1] > yb - 0.05 ? [p[0], drop] : p));
-    }
-    /* a band between two level ellipses (near halves), kBot below kTop */
+    /* the band of the inside between levels kBot and kTop (in parts), kBot below kTop */
     _band(kTop, kBot) {
-      const g = this.g, yT = f1(g.yBot - kTop * g.partH), yB = f1(g.yBot - kBot * g.partH), rx = f1(g.irx), ry = f1(g.iry);
-      return 'M' + g.x0 + ' ' + yT + 'A' + rx + ' ' + ry + ' 0 0 0 ' + g.x1 + ' ' + yT + 'V' + yB + 'A' + rx + ' ' + ry + ' 0 0 1 ' + g.x0 + ' ' + yB + 'Z';
+      const g = this.g, yT = f1(g.yBot - kTop * g.partH), yB = f1(g.yBot - kBot * g.partH);
+      return 'M' + g.x0 + ' ' + yT + 'H' + g.x1 + 'V' + yB + 'H' + g.x0 + 'Z';
     }
     tick(dt) {
       this.wavePh += dt * (2.3 + this.agit * 5);
@@ -426,14 +451,16 @@
         this._glowTw.__motionEndless = true;
       } else gsap.to(this.glowG, { opacity: 0, duration: M.dur(0.3) });
     }
+    /* an empty tank the water has left: a dashed outline round faint glass. Its part lines stay
+       clear enough to count, so a memory shown in it reads as so many parts. */
     ghost(on) {
       this.isGhost = on;
       this.outline.setAttribute('stroke-dasharray', on ? '18 13' : '');
       this.outline.setAttribute('stroke', on ? 'rgba(255,255,255,.9)' : '#e9fbff');
-      gsap.to(this.back, { opacity: on ? 0.25 : 1, duration: M.dur(0.4) });
-      gsap.to([this.linesG, this.sheen, this.rim, this.walls, this.base], { opacity: on ? 0.25 : 1, duration: M.dur(0.4) });
-      gsap.to(this.front.firstChild, { opacity: on ? 0 : 1, duration: M.dur(0.4) });
-      gsap.to(this.shadow, { opacity: on ? 0 : 1, duration: M.dur(0.4) });
+      const d = M.dur(0.4);
+      gsap.to([this.back, this.sheen, this.rim, this.walls, this.base], { opacity: on ? 0.25 : 1, duration: d });
+      gsap.to(this.linesG, { opacity: on ? 0.5 : 1, duration: d });
+      gsap.to([this.front.firstChild, this.shadow], { opacity: on ? 0 : 1, duration: d });
     }
     dim(on, v) { return gsap.to(this.el, { autoAlpha: on ? (v || 0.45) : 1, duration: M.dur(0.4) }); }
     setLine(k) {
@@ -441,8 +468,8 @@
       this.lineG.innerHTML = '';
       const y = g.yBot - k * g.partH;
       this.lineK = k;
-      /* straight outside the glass, following the near curve across it */
-      const d = 'M-26 ' + f1(y) + 'H' + g.x0 + 'A' + f1(g.irx) + ' ' + f1(g.iry) + ' 0 0 0 ' + g.x1 + ' ' + f1(y) + 'H' + (W + 26);
+      /* straight across the glass on the level line, and a little past it on both sides */
+      const d = 'M-26 ' + f1(y) + 'H' + (W + 26);
       G.s('path', { d, fill: 'none', stroke: '#7a4c00', 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.55 }, this.lineG);
       G.s('path', { d, fill: 'none', stroke: '#ffd23a', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, this.lineG);
       G.s('path', { d: 'M' + (W + 30) + ' ' + y + 'l22 -15v30z', fill: '#ffd23a', stroke: '#7a4c00', 'stroke-width': 3, 'stroke-linejoin': 'round' }, this.lineG);
@@ -484,10 +511,9 @@
     }
 
     /* ---------- teaching marks ---------- */
-    /* the middle of part k (1 = the bottom part) on the glass's centre line, in the glass's px.
-       The level lines are the near halves of ellipses, so at the centre they sit iry lower than
-       at the walls: this point is halfway between the two curves, clear of both. */
-    partMid(k) { return { x: this.w / 2, y: this.g.yBot - (k - 0.5) * this.g.partH + this.g.iry }; }
+    /* the middle of part k (1 = the bottom part) on the glass's centre line, in the glass's px:
+       halfway between its two level lines, clear of both */
+    partMid(k) { return { x: this.w / 2, y: this.g.yBot - (k - 0.5) * this.g.partH }; }
 
     /* a numbered counting coin in the middle of part k, small enough to sit between its two
        lines with room to spare. It starts hidden (scale 0); scale the returned group to show it. */

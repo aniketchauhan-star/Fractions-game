@@ -1,6 +1,7 @@
 /* kit.js — K: the page kit scenes are written with.
    say(key, {on, along, mood}) speaks a line a piece at a time; beats armed with `on`
-   land on the word that names them. handOver() waits on Next; autoTurn() holds. */
+   land on the word that names them. handOver() ends a page: there is no Next button, the page
+   turns by itself a moment after the right answer; autoTurn() holds a page that only shows a step. */
 (function () {
   'use strict';
   const G = window.G, T = G.T, M = G.M, P = G.P, Flow = G.Flow;
@@ -126,7 +127,9 @@
       this.say(this.current, { replay: true }).catch(() => {});
     },
 
-    async handOver() { await G.UI.next(); },
+    /* the right answer has been praised: hold the finished board a moment (ms; longer after a rule
+       card, so it can be read), then the next page comes on its own, with no Next to press */
+    async handOver(ms) { await Flow.wait(ms == null ? P.TURN : ms); },
     async autoTurn(ms) { await Flow.wait(ms || P.AUTO_TURN); },
     wait(ms) { return Flow.wait(ms); },
     anim(tw) { return Flow.anim(tw); },
@@ -338,16 +341,20 @@
     /* a tank rises into view */
     rise(t, delay) { return G.UI.riseIn(t.el || t, delay); },
 
+    /* how a tank the lesson has finished with looks once it has stepped back: smaller, a little
+       faded and soft, but its water keeps enough colour to be read at a glance */
+    BACK: { s: 0.8, alpha: 0.66, filter: 'saturate(0.9) blur(0.8px)' },
+
     /* a tank the lesson has finished with steps back: only a little aside, smaller, faded and a
        touch soft, so the eye goes to the tank in front of it. (x, y) is where its visual box's
        top-left lands. o.with: [{ el, x, y }] are things that go back with it (its label), each
        centred on its (x, y). stepFront() brings it forward again. */
     stepBack(t, x, y, o) {
       o = o || {};
-      const s = o.s || 0.8, a = o.alpha == null ? 0.42 : o.alpha, d = o.dur || 0.85;
+      const B = this.BACK, s = o.s || B.s, a = o.alpha == null ? B.alpha : o.alpha, d = o.dur || 0.85;
       const tl = gsap.timeline();
       tl.add(this.glide(t, x, y, s, d), 0)
-        .fromTo(t.el, { filter: 'saturate(1) blur(0px)' }, { autoAlpha: a, filter: 'saturate(0.55) blur(1.2px)', duration: M.dur(d * 0.8), ease: 'power1.inOut' }, d * 0.15);
+        .fromTo(t.el, { filter: 'saturate(1) blur(0px)' }, { autoAlpha: a, filter: B.filter, duration: M.dur(d * 0.8), ease: 'power1.inOut' }, d * 0.15);
       (o.with || []).forEach((w) => tl.add(this.shiftTo(w.el, w.x, w.y, w.s || s * 1.05, d, a), 0));
       return tl;
     },
@@ -472,7 +479,7 @@
 
   /* ============================================================
      Cam: the board's camera. It moves in on part of the board while something is explained
-     there, and back out after; the header, the bubble, the fish and Next stay where they are.
+     there, and back out after; the header, the bubble and the fish stay where they are.
      It is for looking only: pours read board positions, so they run with the camera at rest.
      clearBoard() puts it back at rest, so a jump or a wipe never leaves the board zoomed.
      ============================================================ */

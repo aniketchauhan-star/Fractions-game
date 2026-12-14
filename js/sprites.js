@@ -428,7 +428,7 @@
   });
 
   /* ============================================================
-     The crab: pops up from the sand by the Next button to cheer
+     The crab: pops up from the sand at the bottom right to cheer
      ============================================================ */
   const Crab = (G.Crab = {
     X: 1572, Y: 1080, S: 0.5,

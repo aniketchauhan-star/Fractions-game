@@ -223,8 +223,9 @@
     dur(d) { return G.opts.reduced ? Math.min(d, 0.01) : d; },
     gap(ms) { return G.opts.reduced ? Math.min(ms, 60) : ms; }
   };
-  /* pacing holds (ms) */
-  G.P = { SHORT: 280, BEAT: 560, LOOK: 1400, AUTO_TURN: 2500, NUDGE: 5200 };
+  /* pacing holds (ms). TURN: the finished board, held after a right answer before the page turns
+     by itself. PEEK: a memory-game pair that doesn't match stays face up this long. */
+  G.P = { SHORT: 280, BEAT: 560, LOOK: 1400, TURN: 1300, AUTO_TURN: 2500, NUDGE: 5200, PEEK: 950 };
 
   /* auto-play helper (testing): a delay that scales with speed */
   G.autoDelay = (ms) => new Promise((r) => setTimeout(r, (ms || 700) / Flow.speed));

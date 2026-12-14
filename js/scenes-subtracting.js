@@ -98,10 +98,10 @@
     S.src = new Tank({ parts: 11, w: SW, h: SH, x: SRC.x, y: STOP, layers: [{ n: 6, c: 'teal' }] });
     S.recv = new Tank({ parts: 11, w: SW, h: SH, x: RCV.x, y: STOP, layers: [{ n: 4, c: 'teal' }] });
     K.placeTank(S.recv, RB.x, RB.y, RBS);
-    gsap.set(S.recv.el, { opacity: 0.42, filter: 'saturate(0.55) blur(1.2px)' });
+    gsap.set(S.recv.el, { opacity: K.BACK.alpha, filter: K.BACK.filter });   // as K.stepBack leaves it
     S.lbl = UI.frac(10, 11, { color: 'teal', size: 'sm', x: SRCC, y: SLY, hidden: true });
     S.lbl4 = UI.frac(4, 11, { color: 'coral', size: 'sm', x: RBC, y: RBASE + 64 });
-    gsap.set(S.lbl4.el, { scale: RBS * 1.05, opacity: 0.42 });
+    gsap.set(S.lbl4.el, { scale: RBS * 1.05, opacity: K.BACK.alpha });
     S.kp = null; S.fin = null;
   }
   K.scene({ id: 's2', sec: 'subW', async run() {
@@ -166,7 +166,7 @@
       },
       'to subtract like': () => G.Shell.deliver(rule)       // out of the clam's mouth; lands as 'subtract the numerators' is said
     } });
-    await K.handOver();
+    await K.handOver(P.AUTO_TURN);                          // a longer hold: the rule card is read before the page turns
   } });
 
   /* ============================================================

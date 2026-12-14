@@ -587,6 +587,14 @@
       this._hit('muted', 60, { at: 0.16, v: 0.34, pan, wet: 0.2 });
       this._bubbleAt(210, { xi: 0, v: 0.18, at: 0.08, pan, wet: 0.3 });
     },
+    /* the memory game's two cards don't match: two soft bubbles stepping down, a little shrug
+       that only says "not these two", never the "uh-oh" of a wrong answer */
+    miss(o) {
+      if (!this._ok()) return;
+      const pan = this._pan(o);
+      this._bubbleAt(rnd(620, 690), { xi: 1, v: 0.15, pan, wet: 0.3 });
+      this._bubbleAt(rnd(450, 500), { xi: 1, v: 0.14, at: 0.14, pan, wet: 0.3 });
+    },
     /* something moving through water: the pushed water swells and passes (left to right, or
        o.from → o.to in stage x), then a few bubbles shake loose behind it */
     whoosh(len, o) {
@@ -678,13 +686,6 @@
         this._hit('glass', G.pick(CHIME), { at: t, v: rnd(0.06, 0.11), pan: clamp(p + rnd(-0.5, 0.5), -0.8, 0.8), wet: 0.6 });
         t += rnd(0.035, 0.07);
       }
-    },
-    /* Next: two soft marimba notes stepping up, and a bubble */
-    next() {
-      if (!this._ok()) return;
-      this._hit('marimba', 79, { v: 0.22, wet: 0.25 });
-      this._hit('marimba', 84, { at: 0.09, v: 0.26, wet: 0.3 });
-      this._bubbleAt(1300, { xi: 2, v: 0.1, at: 0.15 });
     },
     /* the celebration: a steel-pan run up, a ringing chord with marimba and strummed guitar,
        shaker on every note, a burst of bubbles and chimes */
