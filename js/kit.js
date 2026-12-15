@@ -152,17 +152,15 @@
       G.Cam.reset();
     },
 
-    /* a new section: the fish does a happy spin while a school of little fish passes far behind.
-       No section name is shown; the next scene starts as the fish lands. */
+    /* a new section: the fish does a happy spin. No section name is shown, and nothing swims past
+       behind; the next scene starts as the fish lands. */
     async sectionIntro() {
-      const spin = G.Mascot.spin();
-      G.Swimmers.school({ y: G.rand(380, 640), sound: true });
-      await Flow.anim(spin);
+      await Flow.anim(G.Mascot.spin());
     },
 
     async praise() {
       G.Audio.fanfare();
-      G.Fx.confetti();
+      G.Fx.confetti({ sea: false });       // paper confetti only: no bubbles or shells in the lesson
       G.Crab.cheer(true);                  // the crab pops up from the sand to dance
       G.FishActs.celebrate();              // a flip with sparkles, then a little dizzy
       await Flow.wait(1200);
@@ -224,23 +222,12 @@
      Scene helpers
      ============================================================ */
   G.Scenes = G.Scenes || [];
-  const isEl = (o) => o && (o.nodeType === 1 || o instanceof SVGElement);
 
   Object.assign(K, {
     scene(def) { G.Scenes.push(def); return def; },
 
     /* open on a clean board */
     async fresh() { if (G.UI.board.children.length) await this.wipeBoard(); else this.clearBoard(); },
-
-    /* a pearl flies from an element / point / widget into slot i */
-    pearl(i, from) {
-      if (G.Shell.on) return G.Shell.givePearl(i);      // the clam in the corner sends it up
-      let p = null;
-      if (isEl(from)) p = this.at(from);
-      else if (from && isEl(from.el)) p = this.at(from.el);
-      else if (from && from.x != null) p = from;
-      return G.HUD.fillPearl(i, p);
-    },
 
     /* wait for a click on one of els; auto() picks the index to click in auto mode */
     waitClick(els, auto) {
@@ -475,7 +462,6 @@
       G.Audio.right({ x: Tk.cx() });
       const c = this.at(Tk.el);
       G.Fx.sparkle(c.x, c.y - 60, { scale: 0.95 });
-      G.Guppy.jump(Tk, color);             // a guppy leaps out of the water for joy
       return tries;
     },
 

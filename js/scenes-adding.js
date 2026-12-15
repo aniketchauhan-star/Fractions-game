@@ -343,7 +343,7 @@
   /* ============================================================
      ap1 · Fill this tank to show 2⁄8 + 3⁄8 (p34–35)
      ============================================================ */
-  K.scene({ id: 'ap1', sec: 'addP', pearl: 0, async run() {
+  K.scene({ id: 'ap1', sec: 'addP', async run() {
     await K.fresh();
     /* big glasses across the work area, all standing on one line (y 810); the one to fill is the
        biggest. Check sits in the answer column, where the keypad's Check is on other pages. */
@@ -370,14 +370,13 @@
       '2 + 3': () => K.swell([l1.nEl, l2.nEl], 1.3),
       '5/8': () => K.swap(q, r.el)
     } });
-    await K.pearl(0, Tk.el);
     await K.handOver();
   } });
 
   /* ============================================================
      ap2 · What is 1⁄12 + 2⁄12 + 4⁄12? (p36–37)
      ============================================================ */
-  K.scene({ id: 'ap2', sec: 'addP', pearl: 1, async run() {
+  K.scene({ id: 'ap2', sec: 'addP', async run() {
     await K.fresh();
     const Y = 560;
     const X = (i) => K.WORK.cx + (i - 3) * 140;    // the sum, centred in the work area
@@ -401,14 +400,13 @@
       '1 + 2 + 4': () => K.swell([f1.nEl, f2.nEl, f3.nEl], 1.25),
       '7/12': () => UI.pulse(fin.el, 1.1)
     } });
-    await K.pearl(1, fin.el);
     await K.handOver();
   } });
 
   /* ============================================================
      ap3 · Which two tanks fill this tank up to the line? (p38–39)
      ============================================================ */
-  K.scene({ id: 'ap3', sec: 'addP', pearl: 2, async run() {
+  K.scene({ id: 'ap3', sec: 'addP', async run() {
     await K.fresh();
     /* four glasses to choose from on the left, the big one to fill on the right. There is no
        keypad on this page, so the glasses use the whole width, all standing on one line (y 810). */
@@ -495,14 +493,13 @@
       '5/9': () => slotOf(5) && K.swell(slotOf(5).el, 1.2),
       '7/9': () => UI.pulse(goal.el, 1.2)
     } });
-    await K.pearl(2, Tk.el);
     await K.handOver();
   } });
 
   /* ============================================================
      ap4 · This tank has 3⁄8. We need 7⁄8 (p40–41)
      ============================================================ */
-  K.scene({ id: 'ap4', sec: 'addP', pearl: 3, async run() {
+  K.scene({ id: 'ap4', sec: 'addP', async run() {
     await K.fresh();
     const C = K.WORK.cx;                           // the tank in the middle of the work area, the sum under it
     const Tk = new Tank({ parts: 8, w: 290, h: 520, x: C - 145, y: 290, layers: [{ n: 3, c: 'teal' }], hidden: true });
@@ -534,7 +531,6 @@
     } });
     /* the last answer of the set: praise */
     await K.praise();
-    await K.pearl(3, Tk.el);
     await K.handOver();
   } });
 })();

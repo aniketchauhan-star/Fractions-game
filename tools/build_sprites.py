@@ -43,8 +43,6 @@ SHEETS = {
     'wow':       dict(FISH, file='fish/giggling.png', grid=(4, 2), matte='navy'),     # the file holds the Surprised sheet
     'sleepy':    dict(FISH, file='fish/sleepy.png', grid=(4, 2), matte='navy'),
     'dizzy':     dict(FISH, file='fish/dizzy.png', grid=(4, 2), matte='navy'),
-    'shellOpen': dict(file='shell/shell-opening.png', grid=(4, 2), matte='navy', soft=True, cell=(420, 380), ay=None, anchor='ground', size=300.0, by='width'),
-    'shellIdle': dict(file='shell/shell-idle.png', grid=(4, 2), matte='navy', soft=True, cell=(420, 380), ay=None, anchor='ground', size=300.0, by='width'),
     'glow':      dict(file='effects/glow-burst.png', grid=(4, 2), matte='black', cell=(440, 440), ay=0.5, anchor='light', size=None),
     'sparkle':   dict(file='effects/sparkle-burst.png', grid=(4, 2), matte='black', cell=(440, 440), ay=0.5, anchor='light', size=None),
     'crab':      dict(file='creatures/crab-cheerleader.png', grid=(4, 2), matte='alpha', cell=(420, 520), ay=None, below=70, anchor='ground', rowground=True, size=300.0, by='height'),

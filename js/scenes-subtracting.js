@@ -174,7 +174,7 @@
   /* ============================================================
      sp1 · Start with 7⁄8, take out 4⁄8: show what's left (p53–54)
      ============================================================ */
-  K.scene({ id: 'sp1', sec: 'subP', pearl: 0, async run() {
+  K.scene({ id: 'sp1', sec: 'subP', async run() {
     await K.fresh();
     /* big glasses across the work area, all standing on one line (y 810); the one to fill is the
        biggest. Check sits in the answer column, where the keypad's Check is on other pages. */
@@ -201,14 +201,13 @@
       '7 - 4': () => K.swell([l1.nEl, l2.nEl], 1.3),
       '3/8': () => K.swap(q, r.el)
     } });
-    await K.pearl(0, Tk.el);
     await K.handOver();
   } });
 
   /* ============================================================
      sp2 · What is 8⁄9 − 3⁄9? (p55–56)
      ============================================================ */
-  K.scene({ id: 'sp2', sec: 'subP', pearl: 1, async run() {
+  K.scene({ id: 'sp2', sec: 'subP', async run() {
     await K.fresh();
     const Y = 560;
     const X = (i) => K.WORK.cx + (i - 2) * 140;    // the subtraction, centred in the work area
@@ -226,14 +225,13 @@
       '8 - 3': () => K.swell([f1.nEl, f2.nEl], 1.25),
       '5/9': () => UI.pulse(fin.el, 1.1)
     } });
-    await K.pearl(1, fin.el);
     await K.handOver();
   } });
 
   /* ============================================================
      sp3 · Pour out water until it reaches the line (p57–58)
      ============================================================ */
-  K.scene({ id: 'sp3', sec: 'subP', pearl: 2, async run() {
+  K.scene({ id: 'sp3', sec: 'subP', async run() {
     await K.fresh();
     const src = new Tank({ parts: 10, w: 270, h: 480, x: 300, y: 330, layers: [{ n: 9, c: 'teal' }], hidden: true });
     src.setLine(3); gsap.set(src.lineG, { opacity: 0 });
@@ -280,14 +278,13 @@
       '6/10': () => recv.pulseWater(),
       '9 - 6 = 3': () => K.swell([f1.nEl, fin.el, f2.nEl], 1.15)
     } });
-    await K.pearl(2, fin.el);
     await K.handOver();
   } });
 
   /* ============================================================
      sp4 · How much to take away from 11⁄12 to leave 5⁄12? (p59–60)
      ============================================================ */
-  K.scene({ id: 'sp4', sec: 'subP', pearl: 3, async run() {
+  K.scene({ id: 'sp4', sec: 'subP', async run() {
     await K.fresh();
     const Y = 560;
     const C = K.WORK.cx;                           // the sum, centred in the work area
@@ -309,14 +306,13 @@
       '11 - 6 = 5': () => K.swell([f1.nEl, fin.el, f2.nEl], 1.15),
       '6/12': () => UI.pulse(fin.el, 1.1)
     } });
-    await K.pearl(3, fin.el);
     await K.handOver();
   } });
 
   /* ============================================================
      sp5 · Bring the water to the line: pour in or take out? (p61–64)
      ============================================================ */
-  K.scene({ id: 'sp5', sec: 'subP', pearl: 4, async run() {
+  K.scene({ id: 'sp5', sec: 'subP', async run() {
     await K.fresh();
     const Tk = new Tank({ parts: 9, w: 270, h: 500, x: 250, y: 310, layers: [{ n: 5, c: 'teal' }], hidden: true });
     Tk.setLine(3); gsap.set(Tk.lineG, { opacity: 0 });
@@ -422,7 +418,6 @@
     } } });
     /* the last answer of the set: praise */
     await K.praise();
-    await K.pearl(4, Tk.el);
     await K.handOver();
   } });
 

@@ -10,9 +10,9 @@
      Sticker eyes (stars, hearts, shocked, spiral) are fitted over the fish's own eyes, and the
      mouth under them comes from the talking sheet. Tap the fish for a funny face and a giggle.
    · Fx.sprite / Fx.sparkle: strips played on the fx canvas; ocean confetti pieces.
-   · The little lives around the lesson: a crab that cheers, a pufferfish that puffs up when
-     tapped, a guppy that leaps from a filled tank, a far-off school and a sea turtle, and the
-     treasure chest and diver badge on the end screen.
+   · The little lives around the lesson: a crab that cheers; a far-off school and a sea turtle
+     on the title and end screens (the lesson keeps its sea still: no fish pass behind the work);
+     and the treasure chest and diver badge on the end screen.
 
    Reduced motion: acts show one still frame; critters and swimmers stay away. */
 (function () {
@@ -467,82 +467,8 @@
   });
 
   /* ============================================================
-     The pufferfish: drifts along the sand now and then; tap it and it puffs up
-     ============================================================ */
-  const Puffer = (G.Puffer = {
-    Y: 1006, S: 0.4, on: false,
-    init() { this._t = gsap.delayedCall(G.rand(32, 48), () => this._tick()); },
-    _tick() {
-      if (screen() === 'game' && !this.on && !reduced() && !document.hidden && Sprites.ready('puffer') && !document.querySelector('.sec-banner')) this.visit();
-      this._t = gsap.delayedCall(G.rand(45, 80), () => this._tick());
-    },
-    _ensure() {
-      if (this.s && this.s.hold.isConnected) return;
-      this.s = new Strip('puffer', critters(), this.S, 'puffer');
-      this.s.el.classList.add('critter-hit');
-      this.s.el.addEventListener('pointerdown', () => this.tap());
-      gsap.set(this.s.hold, { autoAlpha: 0 });
-    },
-    visit() {
-      this._ensure();
-      const s = this.s, dir = Math.random() < 0.5 ? 1 : -1;
-      const x0 = dir > 0 ? -140 : 2060, x1 = dir > 0 ? 2060 : -140;
-      s.frame(0);
-      gsap.set(s.hold, { x: x0, y: this.Y, scaleX: dir, autoAlpha: 1 });
-      this.on = true; this.busy = false;
-      this.swim = gsap.to(s.hold, { x: x1, duration: G.rand(15, 19), ease: 'none', onComplete: () => this.hide() });
-      this.bob = gsap.fromTo(s.el, { y: 6, rotation: -3 }, { y: -8, rotation: 3, duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-    },
-    tap() {
-      if (!this.on || this.busy || reduced()) return;
-      this.busy = true;
-      G.Audio.unlock();
-      this.swim.pause();
-      const s = this.s, au = { x: gsap.getProperty(s.hold, 'x') };
-      const tl = (this.tl = gsap.timeline({ onComplete: () => { this.busy = false; this.tl = null; if (this.swim) this.swim.timeScale(1.7).resume(); } }));
-      tl.add(frames(s, [[1, 170, () => G.Audio.pufferEep(au)], [2, 200, () => G.Audio.pufferInflate(au)], [3, 380], [4, 650],
-        [5, 520, () => { G.Audio.pufferDeflate(au); G.Fx.bubbles(au.x + 40 * gsap.getProperty(s.hold, 'scaleX'), this.Y - 20, 8, 30); }], [6, 620], [7, 420, () => G.Audio.pufferGiggle(au)], [0, 150]],
-      () => {}));
-      tl.fromTo(s.el, { scale: 0.85 }, { scale: 1, duration: 0.8, ease: 'elastic.out(1, 0.35)' }, 0.37);
-    },
-    hide() {
-      if (this.swim) { this.swim.kill(); this.swim = null; }
-      if (this.bob) { this.bob.kill(); this.bob = null; }
-      if (this.tl) { this.tl.kill(); this.tl = null; }
-      this.on = false; this.busy = false;
-      if (this.s) gsap.set(this.s.hold, { autoAlpha: 0 });
-    }
-  });
-
-  /* ============================================================
-     The guppy: leaps out of a tank that was filled right, and dives back in
-     ============================================================ */
-  const WATER = { teal: '#46e4cd', blue: '#5a8bff', purple: '#a97dff', coral: '#ff8273' };
-  G.Guppy = {
-    jump(T, color) {
-      if (reduced() || !Sprites.ready('guppy') || !T || !T.el || !T.el.isConnected) return;
-      const s = new Strip('guppy', critters(), 0.42, 'guppy');
-      const x0 = T.cx() - 30, y0 = T.surfaceWorldY() + 4, x1 = x0 + 66, top = Math.max(120, y0 - 200);
-      const col = WATER[color] || WATER.teal;
-      gsap.set(s.hold, { x: x0, y: y0, rotation: -70, scale: 0.3 });
-      G.Audio.guppyJump({ x: x0 });
-      G.Fx.droplets(x0, y0, col, 6);
-      G.Fx.bubbles(x0, y0 + 14, 3, 16);
-      const pr = { u: 0 };
-      gsap.timeline({ onComplete: () => s.remove() })
-        .to(pr, { u: 1, duration: 0.8, ease: 'none', onUpdate: () => {
-          const u = pr.u, x = x0 + (x1 - x0) * u, y = y0 - 4 * (y0 - top) * u * (1 - u);
-          const ang = Math.atan2(-4 * (y0 - top) * (1 - 2 * u), x1 - x0) * 180 / Math.PI;
-          const sc = u < 0.15 ? 0.3 + (u / 0.15) * 0.7 : u > 0.85 ? 0.3 + ((1 - u) / 0.15) * 0.7 : 1;
-          gsap.set(s.hold, { x, y, rotation: ang, scale: sc });
-          s.frame(u > 0.4 && u < 0.62 ? 1 : [0, 2, 3][Math.floor(u * 14) % 3]);
-        } })
-        .call(() => { G.Fx.droplets(x1, y0, col, 5); G.Fx.bubbles(x1, y0 + 14, 3, 14); }, null, 0.78);
-    }
-  };
-
-  /* ============================================================
-     Far off, behind everything: a school of little fish, a sea turtle
+     Far off, behind everything: a school of little fish, a sea turtle.
+     Only on the title and end screens: in the lesson their layer fades away.
      ============================================================ */
   const Swim = (G.Swimmers = {
     host() {
@@ -573,7 +499,6 @@
       const tick = () => { const t = performance.now() / 1000; fish.forEach((f) => f.s.frame(Math.floor(t * f.sp + f.ph) % 4)); };
       gsap.ticker.add(tick);
       gsap.to(grp, { x: x1, y: y + G.rand(-60, 60), duration: dur, ease: 'none', onComplete: () => { gsap.ticker.remove(tick); fish.forEach((f) => gsap.killTweensOf(f.s.el)); grp.remove(); } });
-      if (o.sound) G.Audio.schoolSwish({ from: x0, to: x1, dur: Math.min(2.5, dur * 0.4) });
     },
     turtle(o) {
       if (reduced() || !Sprites.ready('turtle') || (this.turtleEl && this.turtleEl.isConnected)) return;
@@ -653,20 +578,20 @@
   };
 
   /* leaving the lesson (or a dev jump) sends the critters away */
-  G.bus.on('halt', () => { Crab.hide(); Puffer.hide(); });
+  G.bus.on('halt', () => { Crab.hide(); });
   let lastScreen = null;
   gsap.ticker.add(() => {
     const sc = screen();
     if (sc === lastScreen) return;
-    if (lastScreen === 'game') { Crab.hide(); Puffer.hide(); }
-    /* the opening film is drawn under the stage: passers-by step out of its way while it runs */
-    if (Swim.el) gsap.to(Swim.el, { autoAlpha: sc === 'intro' ? 0 : 1, duration: sc === 'intro' ? 0.25 : 0.8, overwrite: true });
+    if (lastScreen === 'game') Crab.hide();
+    /* passers-by step out of the way of the opening film (drawn under the stage), and keep away
+       from the lesson so nothing swims behind the work */
+    if (Swim.el) gsap.to(Swim.el, { autoAlpha: sc === 'intro' || sc === 'game' ? 0 : 1, duration: sc === 'intro' ? 0.25 : 0.8, overwrite: true });
     lastScreen = sc;
     /* on the lesson screen (never during the film) the creature voices are rendered ahead, in idle time */
     if (sc === 'game' && G.Audio.ctx && G.Audio.warmVoices) G.Audio.warmVoices();
   });
 
   Sprites.load();
-  Puffer.init();
   Swim.init();
 })();

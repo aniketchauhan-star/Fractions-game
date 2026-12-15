@@ -1,4 +1,4 @@
-/* ui.js — fx canvas, HUD (header, pearls, narrator + typer), board widgets, hand nudge. */
+/* ui.js — fx canvas, HUD (header, narrator + typer), board widgets, hand nudge. */
 (function () {
   'use strict';
   const G = window.G, T = G.T, M = G.M, P = G.P, Flow = G.Flow;
@@ -121,8 +121,12 @@
             else { c.scale(1, Math.cos(p.t * 9 + p.ph)); c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); }
           } });
       }
-      this.bubbles(960, 1000, 18, 700);
-      if (this.oceanPieces) this.oceanPieces({ n: Math.round(n * 0.27) });   // shells, starfish, pearls (js/sprites.js)
+      /* bubbles and sea pieces (shells, starfish, pearls: js/sprites.js); o.sea === false leaves
+         them out, so the lesson's water stays clear */
+      if (o.sea !== false) {
+        this.bubbles(960, 1000, 18, 700);
+        if (this.oceanPieces) this.oceanPieces({ n: Math.round(n * 0.27) });
+      }
     },
     /* a rising curtain of foam and bubbles; resolves when the screen is covered */
     curtain() {
@@ -157,7 +161,6 @@
      ============================================================ */
   const HUD = (G.HUD = {
     init() {
-      this.pearlBox = document.getElementById('pearls');
       this.narr = document.getElementById('narrator');
       /* no speaker icon: the bubble itself plays the line again when tapped */
       this.speaker = this.narr;
@@ -165,9 +168,8 @@
       const again = () => { sfx().tap(); G.bus.emit('replay'); };
       this.narr.addEventListener('click', again);
       this.narr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); again(); } });
-      gsap.set([this.pearlBox, this.narr], { autoAlpha: 0 });
-      this.pearlN = 0; this.pearlsFilled = 0;
-      /* the row under the bubble (pearls, music/sound) keeps a fixed gap below it,
+      gsap.set(this.narr, { autoAlpha: 0 });
+      /* the row under the bubble (Back/Next, music/sound) keeps a fixed gap below it,
          so a longer line that grows the bubble pushes the row down instead of covering it */
       this.stage = document.getElementById('stage');
       const fitRow = () => {
@@ -183,66 +185,6 @@
       this.dock(true);
       /* the bubble drops in at the top */
       return gsap.fromTo(this.narr, { autoAlpha: 0, y: -30, scaleX: 0.85 }, { autoAlpha: 1, y: 0, scaleX: 1, duration: M.dur(0.5), ease: 'back.out(1.4)' });
-    },
-    pearls(n, filled) {
-      filled = filled || 0;
-      this.pearlN = n; this.pearlsFilled = filled;
-      if (!n) { gsap.to(this.pearlBox, { autoAlpha: 0, scale: 0.7, duration: M.dur(0.3) }); return; }
-      this.pearlBox.innerHTML = '';
-      this.pearlEls = [];
-      for (let i = 0; i < n; i++) {
-        const p = G.h('div', 'pearl', this.pearlBox);
-        const f = G.h('div', 'fill', p);
-        if (i < filled) gsap.set(f, { scale: 1 });
-        this.pearlEls.push(p);
-      }
-      this.pearlBox.setAttribute('aria-label', filled + ' / ' + n);
-      gsap.fromTo(this.pearlBox, { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: M.dur(0.45), ease: 'back.out(1.6)' });
-      gsap.fromTo(this.pearlEls, { scale: 0 }, { scale: 1, duration: M.dur(0.3), ease: 'back.out(2)', stagger: 0.06, delay: 0.15 });
-    },
-    /* the same row, now showing `filled` pearls (Back/Next inside a section): no pop-in, a pearl still flying is dropped */
-    setPearls(filled) {
-      if (this._fly) { this._fly.kill(); this._fly = null; }
-      this.pearlsFilled = filled;
-      (this.pearlEls || []).forEach((p, i) => {
-        const f = p.querySelector('.fill');
-        gsap.killTweensOf(f);
-        gsap.to(f, { scale: i < filled ? 1 : 0, duration: M.dur(0.25), ease: i < filled ? 'back.out(2)' : 'power2.in' });
-      });
-      this.pearlBox.setAttribute('aria-label', filled + ' / ' + this.pearlN);
-    },
-    /* a pearl flies from a stage point into slot i */
-    async fillPearl(i, from) {
-      if (!this.pearlEls || !this.pearlEls[i]) return;
-      const slot = this.pearlEls[i];
-      const b = G.Stage.box(slot);
-      const host = document.getElementById('stage');
-      const fly = G.h('div', 'pearl', host);
-      const ff = G.h('div', 'fill', fly);
-      gsap.set(ff, { scale: 1 });
-      Object.assign(fly.style, { position: 'absolute', left: '0px', top: '0px', zIndex: 58 });
-      const sx = from ? from.x : 960, sy = from ? from.y : 600;
-      const cx = (sx + b.cx) / 2 + 80, cy = Math.min(sy, b.cy) - 220;
-      const pr = { u: 0 };
-      gsap.set(fly, { x: sx - 27, y: sy - 27, scale: 0.2 });
-      sfx().sparkle(0, { x: sx });
-      const tw = (this._fly = gsap.timeline())
-        .to(fly, { scale: 1.5, duration: M.dur(0.25), ease: 'back.out(2)' })
-        .to(pr, { u: 1, duration: M.dur(0.85), ease: 'power2.inOut', onUpdate: () => {
-          const u = pr.u, a = (1 - u) * (1 - u), bb = 2 * u * (1 - u), cc = u * u;
-          const x = a * sx + bb * cx + cc * b.cx, y = a * sy + bb * cy + cc * b.cy;
-          gsap.set(fly, { x: x - 27, y: y - 27, scale: 1.5 - 0.5 * u });
-          if (Math.random() < 0.8) Fx.trail(x + G.rand(-10, 10), y + G.rand(-10, 10));
-        } })
-        .add(() => {
-          fly.remove();
-          gsap.fromTo(slot.querySelector('.fill'), { scale: 0 }, { scale: 1, duration: M.dur(0.45), ease: 'back.out(2.2)' });
-          Fx.burst(b.cx, b.cy, { n: 10, spread: 110, ringR: 60 });
-          sfx().pearl(i, { x: b.cx });          // each pearl of a set rings a step higher
-        });
-      this.pearlsFilled = Math.max(this.pearlsFilled, i + 1);
-      this.pearlBox.setAttribute('aria-label', this.pearlsFilled + ' / ' + this.pearlN);
-      return Flow.anim(tw);
     }
   });
 

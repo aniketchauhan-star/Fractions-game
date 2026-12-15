@@ -4,7 +4,7 @@
   const G = window.G, T = G.T, M = G.M, Flow = G.Flow, K = G.K, UI = G.UI, HUD = G.HUD;
   const $ = (id) => document.getElementById(id);
 
-  /* sections in lesson order: how many pearls each holds */
+  /* sections in lesson order: how many pearls each adds to the end screen */
   const SECTIONS = {
     warmup: { pearls: 5, intro: false },   // no section flourish: the game opens straight into w1
     addW: { pearls: 0 },
@@ -217,11 +217,10 @@
       navMark();
       try {
         if (sc.sec !== state.sec) {
-          const sec = SECTIONS[sc.sec] || { pearls: 0 };
+          const sec = SECTIONS[sc.sec] || {};
           state.sec = sc.sec;
           G.Typer.clear();
           if (UI.board.children.length) await K.wipeBoard();
-          HUD.pearls(sec.pearls, sc.pearl || 0);
           if (sec.intro !== false) await K.sectionIntro();
         }
         await sc.run();
@@ -246,17 +245,15 @@
     G.Audio.duckFor(false);
     G.Mascot.setMood('idle');
     G.Pour.hideStream();
-    document.querySelectorAll('.sec-banner, #stage > .pearl, .think').forEach((e) => e.remove());
+    document.querySelectorAll('.sec-banner, .think').forEach((e) => e.remove());
     if (UI.Hand.el) gsap.set([UI.Hand.el, UI.Hand.ringEl], { autoAlpha: 0 });
     K.clearBoard();
     G.Typer.clear();
-    G.bus.emit('halt');                   // the fish's acts, the shell and the critters stop too
+    G.bus.emit('halt');                   // the fish's acts and the critters stop too
   }
 
-  /* dev bar, ?scene and Back/Next: open any scene directly.
-     o.soft (Back/Next): the pearls refill in place instead of popping in */
-  async function jump(i, o) {
-    const soft = !!(o && o.soft);
+  /* dev bar, ?scene and Back/Next: open any scene directly */
+  async function jump(i) {
     if (typeof i === 'string') i = G.Scenes.findIndex((s) => s.id === i);
     if (i < 0 || i >= G.Scenes.length) return;
     halt();
@@ -273,11 +270,7 @@
       HUD.enter();
       G.Audio.startMusic('lesson');
     }
-    const sc = G.Scenes[i], sec = SECTIONS[sc.sec];
-    const sameRow = soft && state.sec === sc.sec && HUD.pearlN === sec.pearls;
-    state.sec = sc.sec;
-    if (sameRow) HUD.setPearls(sc.pearl || 0);
-    else HUD.pearls(sec.pearls, sc.pearl || 0);
+    state.sec = G.Scenes[i].sec;
     runFrom(i);
   }
 
@@ -301,7 +294,7 @@
     devMark();
     await K.fresh();
     G.Typer.clear();
-    const hudEls = [HUD.pearlBox, HUD.narr];
+    const hudEls = [HUD.narr];
     HUD.dock(false);                      // music/sound go back up to the top corner
     await Flow.anim(gsap.to(hudEls, { autoAlpha: 0, y: -26, duration: M.dur(0.35), ease: 'power2.in', stagger: 0.05 }));
     gsap.set(hudEls, { y: 0 });
@@ -432,7 +425,7 @@
     G.Audio.tap({ el: b });
     bounce(b);
     if (i >= G.Scenes.length) toEnd();
-    else jump(i, { soft: true });
+    else jump(i);
   }
   function navMark() {
     const back = $('nav-back');

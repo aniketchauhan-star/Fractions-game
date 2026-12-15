@@ -142,7 +142,6 @@
       this.dir = 1;
       this.wavePh = Math.random() * 6.28;
       this.agit = 0;
-      this.bubs = [];
       this._build(o.parent || G.UI.board);
       this.setDir(1);
       this.render();
@@ -188,7 +187,6 @@
          be taken for part lines */
       this.caus = G.s('g', { 'clip-path': 'url(#' + id + 'w)', fill: 'url(#tkShaft)' }, this.waterG);
       this.causEls = SHAFTS.map(() => G.s('polygon', null, this.caus));
-      this.bubG = G.s('g', { fill: 'rgba(255,255,255,.32)', stroke: 'rgba(255,255,255,.85)', 'stroke-width': 1.3 }, this.waterG);
       /* the top of the water, seen from the side: a bright line where it meets the air (the
          meniscus), lit water just under it, a glint on it */
       this.surfG = G.s('g', null, this.waterG);
@@ -427,18 +425,7 @@
     tick(dt) {
       this.wavePh += dt * (2.3 + this.agit * 5);
       this.agit *= Math.pow(0.18, dt);
-      /* bubbles drift up while upright */
-      const tot = this.total();
-      const upright = Math.abs(this.pose.rot) < 0.5;
-      if (upright && tot > 0.35 && !this._noBubbles) {
-        const g = this.g, surfY = g.yBot - tot * g.partH;
-        while (this.bubs.length < 4) this.bubs.push({ x: G.rand(g.x0 + 14, g.x1 - 14), y: G.rand(surfY + 10, g.yBot - 6), r: G.rand(2, 5), v: G.rand(18, 42), ph: Math.random() * 6, el: G.s('circle', null, this.bubG) });
-        this.bubs.forEach((b) => {
-          b.y -= b.v * dt; b.ph += dt * 3;
-          if (b.y < surfY + 6) { b.y = g.yBot - G.rand(4, 20); b.x = G.rand(g.x0 + 14, g.x1 - 14); }
-          b.el.setAttribute('cx', (b.x + Math.sin(b.ph) * 3).toFixed(1)); b.el.setAttribute('cy', b.y.toFixed(1)); b.el.setAttribute('r', b.r);
-        });
-      } else if (this.bubs.length) { this.bubs.forEach((b) => b.el.remove()); this.bubs = []; }
+      /* no bubbles in the water: nothing drifts across the part lines while they are counted */
       this.render();
     }
 
@@ -712,7 +699,6 @@
       });
       /* a scene jump mid-pour must not leave the stream drawn or the water sound running */
       try { await Flow.anim(tw); } finally { tw.kill(); stopSnd(); this.hideStream(); }
-      if (last) G.Fx.bubbles(last.x, last.y + 30, 5, 20);
       src.layers = removeTop(s0, n); dst.layers = addTop(d0, n, color);
       await Flow.anim(gsap.to(src.pose, { rot: 0, duration: M.dur(0.45), ease: 'power2.inOut', onUpdate: () => src.apply() }));
       if (o.stay) return;

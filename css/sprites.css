@@ -1,4 +1,4 @@
-/* sprites.css — the sprite-sheet art in play (js/sprites.js, js/shell.js).
+/* sprites.css — the sprite-sheet art in play (js/sprites.js).
    Loaded after game.css. */
 
 /* a strip element: the holder sits on the creature's anchor point, the strip hangs off it */
@@ -11,11 +11,10 @@
 
 /* the critters' layer in the lesson: above the board, below the HUD toasts and the Next button */
 .critters { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 4; pointer-events: none; overflow: visible; }
-.critters .critter-hit { pointer-events: auto; cursor: pointer; }
-.critters .shell .spr { filter: drop-shadow(0 6px 6px rgba(0, 35, 80, .28)); }
-.critters .crab .spr, .critters .puffer .spr { filter: drop-shadow(0 6px 6px rgba(0, 35, 80, .22)); }
+.critters .crab .spr { filter: drop-shadow(0 6px 6px rgba(0, 35, 80, .22)); }
 
-/* far off, behind every screen: a school of fish, a sea turtle (softened by the water) */
+/* far off, behind the title and end screens (never the lesson): a school of fish, a sea turtle
+   (softened by the water) */
 #swimmers { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 5; pointer-events: none; overflow: hidden; }
 #swimmers .school { position: absolute; left: 0; top: 0; opacity: .72; filter: saturate(.82) brightness(.97) blur(.4px); }
 #swimmers .turtle { opacity: .55; filter: saturate(.7) brightness(.95) blur(.8px); }

@@ -73,24 +73,6 @@ window.SPRITE_DATA = {
    "ay": 270.0,
    "size": 330.0
   },
-  "shellOpen": {
-   "src": "assets/img/sprites/shellOpen.webp",
-   "n": 8,
-   "w": 420,
-   "h": 380,
-   "ax": 210.0,
-   "ay": 358,
-   "size": null
-  },
-  "shellIdle": {
-   "src": "assets/img/sprites/shellIdle.webp",
-   "n": 8,
-   "w": 420,
-   "h": 380,
-   "ax": 210.0,
-   "ay": 358,
-   "size": null
-  },
   "glow": {
    "src": "assets/img/sprites/glow.webp",
    "n": 8,

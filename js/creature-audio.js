@@ -5,13 +5,13 @@
    towards the top, with a little jitter) shaped into vowels by a cascade of resonances (Klatt's
    formant resonators), plus a breath of noise, vibrato, and a faint bubbly wobble because it is
    said under water. Small creatures have small throats, so their pitch is high and their
-   resonances sit higher than ours. Each creature has its own voice: the narrator fish, the crab
-   (squeakier), the pufferfish (rounder), the shy shell (breathy) and the guppy (tiny). The
-   "words" are intonation only: yay, wheee, ooh, aww, mm-hm, hmm, a giggle, a yawn, a snore.
+   resonances sit higher than ours. Each creature has its own voice: the narrator fish and the
+   crab (squeakier). The "words" are intonation only: yay, ooh, aww, mm-hm, hmm, a giggle, a
+   yawn, a snore.
 
    Everything else is made the way it happens: a hinge creaks by stick-slip (a train of tiny
-   clicks rung through the shell or the wooden lid), a puffed-up fish squeaks like a balloon,
-   claws click like castanets, a badge lands with a thump and a ring.
+   clicks rung through the wooden lid), claws click like castanets, a badge lands with a thump
+   and a ring.
 
    Each sound is rendered once and kept; every play nudges its pitch a hair, so repeats differ.
    All of it goes through the normal sound bus (the sound toggle mutes it). Place a sound with
@@ -36,10 +36,7 @@
      resonance width, and the underwater wobble */
   const VOICES = {
     fish:   { f0: 520, scale: 1.42, breath: 0.14, tilt: 1.2, bw: 1.15, gurgle: 0.12 },
-    crab:   { f0: 760, scale: 1.72, breath: 0.1, tilt: 1.0, bw: 1.0, gurgle: 0.0 },
-    puffer: { f0: 400, scale: 1.25, breath: 0.18, tilt: 1.35, bw: 1.3, gurgle: 0.22 },
-    shell:  { f0: 640, scale: 1.6, breath: 0.3, tilt: 1.35, bw: 1.35, gurgle: 0.08 },
-    guppy:  { f0: 880, scale: 1.9, breath: 0.12, tilt: 1.05, bw: 1.05, gurgle: 0.05 }
+    crab:   { f0: 760, scale: 1.72, breath: 0.1, tilt: 1.0, bw: 1.0, gurgle: 0.0 }
   };
 
   /* a smooth random wobble (for jitter and the gurgle), in -1..1 */
@@ -222,34 +219,12 @@
     crabCheer: [
       ['crab', [S(0.18, [[0, 0], [0.4, 7], [1, 5]], [[0, 'i'], [0.4, 'e'], [1, 'I']]), S(0.26, [[0, 5], [0.4, 12], [1, 9]], [[0, 'i'], [0.4, 'e'], [1, 'I']], { t: 0.22 })]],
       ['crab', [S(0.34, [[0, 0], [0.6, 12], [1, 9]], [[0, 'u'], [0.25, 'i'], [1, 'i']])]]
-    ],
-    /* the pufferfish */
-    pufEep: [
-      ['puffer', [S(0.14, [[0, 9], [1, 14]], [[0, 'i'], [1, 'u']], { att: 0.006 })]]
-    ],
-    pufRasp: [
-      ['puffer', [S(0.78, [[0, -2], [1, -9]], 'u', { a: 0.95, br: 0.4, trill: { f: 27, depth: 0.95 } })]]
-    ],
-    pufGiggle: [
-      ['puffer', [9, 7, 6, 4].map((p, i) => S(0.08, [[0, p + 1], [1, p]], [[0, 'I'], [1, 'u']], { t: i * 0.12, h: 0.02, br: 0.2 }))]
-    ],
-    /* the shell, shyly */
-    shellHm: [
-      ['shell', [S(0.22, [[0, 0], [1, 5]], 'm', { a: 0.6 })]],
-      ['shell', [S(0.12, [[0, 2], [1, 1]], 'm', { a: 0.5 }), S(0.16, [[0, 4], [1, 8]], 'm', { t: 0.17, a: 0.55 })]]
-    ],
-    /* the guppy */
-    guppyWee: [
-      ['guppy', [S(0.32, [[0, 0], [0.7, 9], [1, 7]], [[0, 'u'], [0.3, 'i'], [1, 'i']])]]
     ]
   };
 
-  /* creaks and squeaks */
+  /* creaks */
   const CREAK = {
-    shell: { dur: 0.42, r: [[0, 34], [0.5, 70], [1, 40]], modes: [[620, 1, 0.03], [1450, 0.6, 0.02], [2900, 0.3, 0.012]] },
-    shellShort: { dur: 0.2, r: [[0, 45], [1, 75]], modes: [[700, 1, 0.025], [1600, 0.6, 0.018], [3100, 0.3, 0.01]] },
-    lid: { dur: 0.8, r: [[0, 18], [0.5, 32], [1, 22]], modes: [[240, 1, 0.05], [560, 0.7, 0.04], [1300, 0.4, 0.025]] },
-    squeak: { dur: 0.32, jit: 0.02, r: [[0, 380], [0.6, 560], [1, 620]], modes: [[1800, 1, 0.012], [3600, 0.5, 0.006], [900, 0.3, 0.02]] }
+    lid: { dur: 0.8, r: [[0, 18], [0.5, 32], [1, 22]], modes: [[240, 1, 0.05], [560, 0.7, 0.04], [1300, 0.4, 0.025]] }
   };
 
   /* ============================================================
@@ -312,34 +287,6 @@
     },
     fishSigh(o) { this.voice('sigh', Object.assign({ v: 0.2 }, o)); },
 
-    /* ---------- the shell ---------- */
-    shellCreak(o) { if (this._ok()) this._play(creakBuf('shell'), { at: o && o.at, v: 0.2, rate: rnd(0.95, 1.06), pan: this._pan(o), wet: 0.35 }); },
-    /* opening: the hinge creaks, the water inside rushes out, light swells with a glass glint */
-    shellOpen(o) {
-      if (!this._ok()) return;
-      const at0 = (o && o.at) || 0, pan = this._pan(o);
-      this._play(creakBuf('shell'), { at: at0, v: 0.22, rate: rnd(0.96, 1.04), pan, wet: 0.35 });
-      this._noise({ type: 'bandpass', f: 400, f2: 1300, f3: 600, glide: 0.25, q: 0.9, dur: 0.5, a: 0.15, v: 0.2, pan, lp: 2500, at: at0 + 0.15, wet: 0.3 });
-      [91, 96, 100, 103].forEach((m, i) => this._hit('glass', m, { at: at0 + 0.25 + i * 0.05, v: 0.07, pan, wet: 0.6 }));
-      this.bubbles(4, { at: at0 + 0.3, pan, v: 0.6 });
-    },
-    /* shutting: a soft clop of shell on shell, a puff of water, two bubbles */
-    shellClap(o) {
-      if (!this._ok()) return;
-      const at0 = (o && o.at) || 0, pan = this._pan(o);
-      this._hit('wood', 60, { at: at0, v: 0.2, pan, wet: 0.2 });
-      this._hit('wood', 67, { at: at0 + 0.004, v: 0.1, pan });
-      this._noise({ type: 'lowpass', f: 900, dur: 0.09, a: 0.002, v: 0.16, pan, at: at0 });
-      this.bubbles(2, { at: at0 + 0.08, pan, v: 0.45 });
-    },
-    /* peeking out: a little creak and a shy "mm?" */
-    shellPeek(o) {
-      if (!this._ok()) return;
-      const at0 = (o && o.at) || 0;
-      this._play(creakBuf('shellShort'), { at: at0, v: 0.14, rate: rnd(0.95, 1.08), pan: this._pan(o), wet: 0.3 });
-      this.voice('shellHm', Object.assign({}, o, { at: at0 + 0.25, v: 0.17 }));
-    },
-
     /* ---------- the crab ---------- */
     crabPop(o) {
       if (!this._ok()) return;
@@ -356,24 +303,6 @@
       this._noise({ type: 'highpass', f: 4000, dur: 0.01, a: 0.001, v: 0.05, pan, at: at0 });
     },
     crabCheer(o) { this.voice('crabCheer', Object.assign({ v: 0.22 }, o)); },
-
-    /* ---------- the pufferfish ---------- */
-    pufferEep(o) { this.voice('pufEep', Object.assign({ v: 0.24 }, o)); },
-    /* puffing up: water gulped in, rising, then the skin squeaks tight like a balloon */
-    pufferInflate(o) {
-      if (!this._ok()) return;
-      const pan = this._pan(o), at0 = (o && o.at) || 0;
-      this._noise({ type: 'bandpass', f: 250, f2: 1400, glide: 0.5, q: 1.4, dur: 0.55, a: 0.2, v: 0.24, pan, lp: 2200, at: at0, wet: 0.3 });
-      this._noise({ brown: true, type: 'lowpass', f: 200, f2: 420, glide: 0.5, dur: 0.5, a: 0.2, v: 0.3, pan, at: at0 });
-      this._play(creakBuf('squeak'), { at: at0 + 0.45, v: 0.13, rate: rnd(0.96, 1.05), pan, wet: 0.25 });
-    },
-    pufferDeflate(o) {
-      if (!this._ok()) return;
-      const pan = this._pan(o), at0 = (o && o.at) || 0;
-      this.voice('pufRasp', Object.assign({}, o, { v: 0.24 }));
-      for (let i = 0; i < 9; i++) this._bubbleAt(rnd(600, 1800), { xi: 1, v: rnd(0.05, 0.1), at: at0 + 0.05 + i * 0.08, pan: pan + rnd(-0.2, 0.2), wet: 0.35 });
-    },
-    pufferGiggle(o) { this.voice('pufGiggle', Object.assign({ v: 0.22 }, o)); },
 
     /* ---------- the treasure chest and the badge ---------- */
     chestRattle(o) {
@@ -415,22 +344,6 @@
     },
 
     /* ---------- little lives ---------- */
-    /* the guppy leaps out of the tank: a splash, (o.voice: a tiny "wheee"), and a plip as it dives back */
-    guppyJump(o) {
-      if (!this._ok()) return;
-      const pan = this._pan(o), at0 = (o && o.at) || 0;
-      this._noise({ type: 'lowpass', f: 5000, f2: 900, glide: 0.2, q: 0.5, dur: 0.22, a: 0.004, v: 0.12, pan, wet: 0.3, at: at0 });
-      for (let i = 0; i < 4; i++) this._bubbleAt(rnd(900, 2400), { xi: 1, v: rnd(0.04, 0.08), at: at0 + 0.02 + rnd(0, 0.15), pan, wet: 0.35 });
-      if (o && o.voice) this.voice('guppyWee', Object.assign({}, o, { at: at0 + 0.12, v: 0.17 }));
-      this._bubbleAt(rnd(380, 440), { xi: 2, v: 0.18, at: at0 + 0.78, pan, wet: 0.35 });
-    },
-    /* a school flitting past: the soft flutter of many small tails */
-    schoolSwish(o) {
-      if (!this._ok()) return;
-      o = o || {};
-      const d = o.dur || 1.6;
-      this._noise({ type: 'bandpass', f: 700, f2: 1200, f3: 800, glide: d * 0.5, q: 0.7, dur: d, a: d * 0.4, v: 0.05, pan: o.from != null ? this._panX(o.from) : -0.5, pan2: o.to != null ? this._panX(o.to) : 0.5, lp: 2000, at: o.at });
-    },
     sandPuff(o) {
       if (!this._ok()) return;
       this._noise({ type: 'bandpass', f: 3000, f2: 1500, glide: 0.1, q: 0.7, dur: 0.14, a: 0.005, v: 0.08, pan: this._pan(o), at: (o && o.at) || 0 });

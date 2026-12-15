@@ -1,7 +1,9 @@
 /* ocean.js — the living background.
    Ocean: a WebGL shader (procedural: no textures, so it runs from file://).
    Decor: a 2D canvas with the reef sprites — seaweed bends, coral sways,
-   bubbles rise, plankton drifts and distant fish swim by. */
+   bubbles rise, plankton drifts and distant fish swim by.
+   In the lesson the sea goes still behind the work: the fish, the bubbles, the plankton and the
+   shell fade away (Decor.calm) and only the reef stays. They come back on the other screens. */
 (function () {
   'use strict';
   const G = window.G;
@@ -144,10 +146,13 @@
 
   /* ===================== REEF DECOR ===================== */
   const IMG = {};
+  const screen = () => (G.Game && G.Game.state ? G.Game.state.screen : 'boot');
+  const CALM_FADE = 1.2;   // seconds for the sea to settle (or come back to life)
   const load = (n) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'assets/img/' + n + '.png'; IMG[n] = i; });
 
   const Decor = (G.Decor = {
     mode: 0,               // 0 start, 1 game
+    calm: 0,               // 0 a living sea; 1 the lesson: no fish, bubbles, plankton or shell
     bubbles: [], fish: [], dust: [], pops: [],
     t: 0,
     ready: false,
@@ -232,10 +237,15 @@
       [w, h] = sz(I['coral-pink'], 1.25); this._rot(I['coral-pink'], 95 * s, H - 70 * s + dy, w, h, 0.03 * Math.sin(t * 0.9));
       [w, h] = sz(I.rocks, 1.25); this._rot(I.rocks, 110 * s, H + 22 * s + dy, w, h, 0);
       [w, h] = sz(I['seaweed-short'], 1.05); this._sway(I['seaweed-short'], 330 * s, H + 14 * s + dy, w, h, 9 * s, 2.1, 1.3);
-      [w, h] = sz(I.shell, 0.95); this._rot(I.shell, 175 * s, H + 4 * s + dy, w, h, 0);
-      /* pearl glint */
-      const gl = Math.max(0, Math.sin(t * 1.3) - 0.85) / 0.15;
-      if (gl > 0 && I.shell) this._glint(175 * s + 2 * s, H - 52 * s + dy, 26 * s * gl);
+      /* the shell with its pearl glint (not in the lesson) */
+      const shA = 1 - this.calm;
+      if (shA > 0) {
+        this.ctx.globalAlpha = shA;
+        [w, h] = sz(I.shell, 0.95); this._rot(I.shell, 175 * s, H + 4 * s + dy, w, h, 0);
+        this.ctx.globalAlpha = 1;
+        const gl = Math.max(0, Math.sin(t * 1.3) - 0.85) / 0.15;
+        if (gl > 0 && I.shell) this._glint(175 * s + 2 * s, H - 52 * s + dy, 26 * s * gl, shA);
+      }
       [w, h] = sz(I['seaweed-short'], 0.85); this._sway(I['seaweed-short'], 20 * s, H + 10 * s + dy, w, h, 8 * s, 4.0, 1.15);
       /* ---- right ---- */
       [w, h] = sz(I['seaweed-tall'], 1.5); this._sway(I['seaweed-tall'], W - 60 * s, H + 12 * s + dy, w, h, 16 * s, 1.3, 0.9);
@@ -244,9 +254,9 @@
       [w, h] = sz(I['seaweed-short'], 1.0); this._sway(I['seaweed-short'], W - 380 * s, H + 14 * s + dy, w, h, 9 * s, 3.3, 1.25);
       [w, h] = sz(I.starfish, 0.72); this._rot(I.starfish, W - 120 * s, H - 8 * s + dy, w, h, 0.12 + 0.05 * Math.sin(t * 0.7));
     },
-    _glint(x, y, r) {
+    _glint(x, y, r, a) {
       const c = this.ctx;
-      c.save(); c.translate(x, y); c.globalAlpha = 0.9; c.fillStyle = '#fff';
+      c.save(); c.translate(x, y); c.globalAlpha = 0.9 * (a == null ? 1 : a); c.fillStyle = '#fff';
       c.beginPath();
       for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.18 : r; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
       c.closePath(); c.fill(); c.restore();
@@ -255,7 +265,7 @@
       const c = this.ctx;
       const img = b.r > 17 * this.k ? IMG['bubble-lg'] : b.r > 9 * this.k ? IMG['bubble-md'] : IMG['bubble-sm'];
       if (!img) return;
-      c.globalAlpha = b.a;
+      c.globalAlpha = b.a * (1 - this.calm);
       const d = b.r * 2;
       c.drawImage(img, b.x - b.r, b.y - b.r, d, d);
       c.globalAlpha = 1;
@@ -264,9 +274,20 @@
       if (!this.ready) return;
       this.t += dt;
       const W = this.W, H = this.H, k = this.k;
+      /* the lesson stills the sea: nothing new comes, and what is there fades out */
+      const still = screen() === 'game';
+      this.calm = still ? Math.min(1, this.calm + dt / CALM_FADE) : Math.max(0, this.calm - dt / CALM_FADE);
+      if (still) {
+        if (this.calm >= 1 && (this.bubbles.length || this.fish.length || this.pops.length)) { this.bubbles = []; this.fish = []; this.pops = []; }
+      } else if (this.calm > 0 && !this.bubbles.length && !this.fish.length) {
+        /* back from the lesson: the sea fills again as it fades in */
+        for (let i = 0; i < 14; i++) this._spawnBubble(true);
+        this._spawnSchool(true);
+        this.nextSchool = G.rand(9, 14);
+      }
       /* bubbles */
       this.nextBubble -= dt;
-      if (this.nextBubble <= 0) {
+      if (this.nextBubble <= 0 && !still) {
         if (Math.random() < 0.22) { const x = G.rand(0, W); for (let i = 0; i < G.randInt(5, 9); i++) this._spawnBubble(false, x + G.rand(-4, 4), H + 20 + i * 26 * k, true); }
         else this._spawnBubble(false);
         this.nextBubble = G.rand(0.18, 0.55);
@@ -282,7 +303,7 @@
       for (let i = this.pops.length - 1; i >= 0; i--) { this.pops[i].t += dt; if (this.pops[i].t > 0.3) this.pops.splice(i, 1); }
       /* fish */
       this.nextSchool -= dt;
-      if (this.nextSchool <= 0) { this._spawnSchool(false); this.nextSchool = G.rand(14, 24); }
+      if (this.nextSchool <= 0 && !still) { this._spawnSchool(false); this.nextSchool = G.rand(14, 24); }
       for (let i = this.fish.length - 1; i >= 0; i--) {
         const f = this.fish[i];
         f.x += f.dir * f.sp * dt; f.ph += dt * 7;
@@ -300,18 +321,19 @@
       const c = this.ctx, dpr = this.dpr;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.clearRect(0, 0, this.W, this.H);
+      const live = 1 - this.calm;
       /* distant fish */
       c.fillStyle = '#04427f';
       this.fish.forEach((f) => {
-        c.save(); c.globalAlpha = f.a; c.translate(f.x, f.y); c.scale(f.dir, 1);
+        c.save(); c.globalAlpha = f.a * live; c.translate(f.x, f.y); c.scale(f.dir, 1);
         const s = f.s, wig = Math.sin(f.ph) * 0.35;
         c.beginPath(); c.ellipse(0, 0, s, s * 0.42, 0, 0, Math.PI * 2); c.fill();
         c.beginPath(); c.moveTo(-s * 0.8, 0); c.lineTo(-s * 1.55, -s * (0.45 + wig * 0.3)); c.lineTo(-s * 1.45, s * (0.45 - wig * 0.3)); c.closePath(); c.fill();
         c.restore();
       });
       /* plankton */
-      this.dust.forEach((d) => {
-        c.globalAlpha = d.a * (0.6 + 0.4 * Math.sin(d.ph * 2.3));
+      if (live > 0) this.dust.forEach((d) => {
+        c.globalAlpha = d.a * (0.6 + 0.4 * Math.sin(d.ph * 2.3)) * live;
         c.fillStyle = '#e8fdff';
         c.beginPath(); c.arc(d.x, d.y, d.r, 0, 6.283); c.fill();
       });
@@ -322,7 +344,7 @@
       /* pops */
       this.pops.forEach((p) => {
         const q = p.t / 0.3;
-        c.globalAlpha = (1 - q) * 0.8; c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+        c.globalAlpha = (1 - q) * 0.8 * live; c.strokeStyle = '#ffffff'; c.lineWidth = 2;
         c.beginPath(); c.arc(p.x, p.y, p.r * (1 + q * 1.2), 0, 6.283); c.stroke();
       });
       c.globalAlpha = 1;

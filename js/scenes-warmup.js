@@ -13,7 +13,7 @@
      at a time: count the filled parts · the numerator gathers them · count all the parts ·
      the denominator gathers them. Then the camera moves back out; the labels stay.
      ============================================================ */
-  K.scene({ id: 'w1', sec: 'warmup', pearl: 0, async run() {
+  K.scene({ id: 'w1', sec: 'warmup', async run() {
     await K.fresh();
     const GW = 220, GX = 960;
     const bar = UI.bar({ parts: 8, shaded: 3, x: GX, y: 500, w: GW, h: 440 });
@@ -104,7 +104,6 @@
 
     /* 4 · back out to the whole board; the coins, braces and labels stay beside the glass */
     await K.anim(zoomOut());
-    await K.pearl(0, ch.els[i]);
     await K.handOver();
   } });
 
@@ -242,7 +241,7 @@
   const shadedAria = (n, d) => T('ariaShaded').replace('{n}', n).replace('{d}', d);
   const glassAria = (n, d) => T('ariaGlass').replace('{n}', n).replace('{d}', d);
 
-  K.scene({ id: 'w2', sec: 'warmup', pearl: 1, async run() {
+  K.scene({ id: 'w2', sec: 'warmup', async run() {
     await K.fresh();
     paintObjects();
     const kinds = ['num', 'disc', 'glass34', 'window', 'glass15'];
@@ -294,7 +293,6 @@
 
     const rights = objs.filter((c, i) => ok[i]);
     await K.right('w2Right', { on: { 'all three': () => K.swell(rights, 1.1) } });
-    await K.pearl(1, objs[3]);
     await K.handOver();
   } });
 
@@ -311,7 +309,7 @@
        both   · the rule being said comes forward and the other one steps back, one and then
                 the other; then both stay forward as the page turns.
      ============================================================ */
-  K.scene({ id: 'w3', sec: 'warmup', pearl: 2, async run() {
+  K.scene({ id: 'w3', sec: 'warmup', async run() {
     await K.fresh();
     /* two glasses, each with its fraction beside it */
     const Y = 598;
@@ -462,7 +460,6 @@
       'unlike fractions': () => K.swell(rU.el, 1.06)
     } });
     await K.anim(spot(LIKE));
-    await K.pearl(2, rL.el);
     await K.handOver();
   } });
 
@@ -552,7 +549,7 @@
     };
   }
 
-  K.scene({ id: 'w4', sec: 'warmup', pearl: 3, async run() {
+  K.scene({ id: 'w4', sec: 'warmup', async run() {
     await K.fresh();
     const data = [[3, 5, 3, 8, false], [2, 9, 5, 9, true], [4, 7, 4, 9, false], [1, 10, 9, 10, true]];
     /* bins first, so pairs dropped in them sit on top */
@@ -632,7 +629,6 @@
     await K.right('w4Right', { on: {
       'well done': () => bins.forEach((b) => { const c = K.at(b.el); G.Fx.burst(c.x, c.y - 40, { n: 12, spread: 220 }); })
     } });
-    await K.pearl(3, bins[0].el);
     await K.handOver();
   } });
 
@@ -642,7 +638,7 @@
      lit on the cards. The cards are dealt in a new order every game. A pair that isn't like stays
      face up a moment, so it can be remembered, then turns back over; a like pair turns green.
      ============================================================ */
-  K.scene({ id: 'w5', sec: 'warmup', pearl: 4, async run() {
+  K.scene({ id: 'w5', sec: 'warmup', async run() {
     await K.fresh();
     const vals = [[1, 12], [3, 8], [2, 5], [4, 5], [7, 8], [1, 3], [5, 12], [2, 3]];
     const pairs = [[0, 6], [1, 4], [2, 3], [5, 7]];          // the like pairs, by index in vals
@@ -727,7 +723,6 @@
     /* the end of the warm-up: praise, then the line */
     await K.praise();
     await K.say('w5Right', { mood: 'happy' });
-    await K.pearl(4, holders[1]);
     await K.handOver();
   } });
 })();
