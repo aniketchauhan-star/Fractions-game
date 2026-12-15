@@ -374,8 +374,6 @@
       if (a != null) v.autoAlpha = a;
       return gsap.to(el, v);
     },
-    /* put a hidden keypad somewhere else before it pops in (top-left corner at x, y) */
-    moveKeypad(kp, x, y) { kp.el.style.left = x + 'px'; kp.el.style.top = y + 'px'; return kp; },
 
     /* fraction label under a tank */
     tankLabel(t, n, d, color, o) {
@@ -414,10 +412,18 @@
       return gsap.fromTo(els, { scale: 1 }, { scale: s || 1.3, duration: M.dur(0.22), ease: 'power2.out', yoyo: true, repeat: 1, stagger: 0.12 });
     },
 
-    /* a hidden keypad, ready to pop in (off until a question attaches it). Compact (about
-       300 × 435), so the tanks stay the biggest things on the board. */
-    keypad(pos) {
-      const kp = G.UI.keypad(pos || { x: 1500, y: 330 });
+    /* the answer column: the keypad has one place on every page, on the right, its top level with
+       the tanks' tops (KP, its top-left corner). A page that only needs a Check button puts it
+       where the keypad's own Check sits (CHECK, its centre). Everything else is laid out in the
+       work area to the left of it, centred on WORK.cx, and should fill it. */
+    KP: { x: 1500, y: 330 },
+    CHECK: { x: 1650, y: 700 },
+    WORK: { x0: 40, x1: 1450, cx: 745 },
+
+    /* a hidden keypad in its place, ready to pop in (off until a question attaches it). Compact
+       (300 × 436), so the tanks stay the biggest things on the board. */
+    keypad() {
+      const kp = G.UI.keypad(this.KP);
       gsap.set(kp.el, { autoAlpha: 0 });
       kp.enable(false);
       return kp;

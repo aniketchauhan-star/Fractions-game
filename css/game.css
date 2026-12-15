@@ -471,14 +471,7 @@ button:focus-visible, [role="button"]:focus-visible, [role="slider"]:focus-visib
 .mpair .frac { font-size: 1em; margin: 0; }
 .mpair .frac .bar { height: 7px; margin: 6px 0; min-width: 1.1em; }
 
-/* info / rule cards and tags */
-.rule {
-  position: absolute; width: 520px; padding: 28px 34px; border-radius: 34px;
-  background: linear-gradient(180deg, #f7f2ff 0%, #e9defe 100%);
-  box-shadow: inset 0 0 0 6px var(--lav-edge), 0 12px 0 rgba(70, 40, 150, .25), 0 24px 36px rgba(0, 30, 80, .3);
-  font-size: 36px; line-height: 1.3; font-weight: 600; color: #2b1d6e; text-align: center;
-}
-.rule .ico { display: block; margin: -4px auto 8px; width: 64px; height: 64px; }
+/* info cards and tags */
 .info {
   position: absolute; padding: 20px 34px; border-radius: 30px;
   background: rgba(255, 252, 244, .97);

@@ -24,29 +24,3 @@
 #end .chest .spr { filter: drop-shadow(0 10px 10px rgba(0, 35, 80, .3)); }
 #end .end-badge { position: absolute; filter: drop-shadow(0 10px 12px rgba(0, 30, 80, .35)); transform-origin: 50% 30%; pointer-events: none; }
 
-/* the rule card: the shell's golden panel (a nine-slice frame), a starfish on its corner and a
-   little scallop shell under its edge */
-.rule {
-  /* the panel's cream laid under the frame, 44px in: hides hairline seams between its nine-slice pieces */
-  background: linear-gradient(#fdeccd, #fdeccd) 50% 50% / calc(100% - 88px) calc(100% - 88px) no-repeat;
-  box-shadow: none;
-  border: 0 solid transparent;
-  border-image-source: url(../assets/img/sprites/panel-frame.png);
-  border-image-slice: 200 fill;
-  border-image-width: 64px;
-  border-image-repeat: stretch;
-  padding: 44px 52px 92px;           /* the bottom keeps the last line clear of the scallop shell */
-  color: #3a2410;
-  filter: drop-shadow(0 14px 16px rgba(0, 30, 80, .32));
-}
-.rule::before {
-  content: ""; position: absolute; right: 0; top: 0; width: 100px; height: 86px;
-  background: url(../assets/img/sprites/panel-star.png) no-repeat 0 0 / 100% 100%;
-  pointer-events: none;
-}
-.rule::after {
-  content: ""; position: absolute; left: 50%; bottom: 0; width: 131px; height: 91px; margin-left: -65.5px;   /* a patch of the frame: sits on its rim */
-  background: url(../assets/img/sprites/panel-shell.png) no-repeat 0 0 / 100% 100%;
-  pointer-events: none;
-}
-.rule .ico { margin-top: -6px; }

@@ -9,17 +9,18 @@
   const pop = (el, d) => UI.popIn(el, d || 0);
   const burstAt = (el, n) => { const c = K.at(el); G.Fx.burst(c.x, c.y, { n: n || 12, spread: 150 }); };
 
-  /* worked-example tanks: the same big glasses as in Adding; the keypad is compact beside them */
-  const SW = 230, SH = 480, STOP = 330;
+  /* worked-example tanks: the same big glasses as in Adding, filling the work area to the left of
+     the keypad's place (K.KP) */
+  const SW = 300, SH = 480, STOP = 330;
   const SLY = STOP + SH + 80;                      // 890: fraction labels under the tanks
   const SFY = STOP + SH + 115;                     // 925: answer boxes under a tank
-  const SRC = { x: 485 }, SRCC = SRC.x + SW / 2;   // the 10⁄11 tank, centre x 600
-  const RCV = { x: 960 }, RCVC = RCV.x + SW / 2;   // the tank the water goes into, centre x 1075
+  const SRC = { x: 340 }, SRCC = SRC.x + SW / 2;   // the 10⁄11 tank, centre x 490
+  const RCV = { x: 830 }, RCVC = RCV.x + SW / 2;   // the tank the water goes into, centre x 980
   /* what was taken out steps back: only a little further right, smaller, faded and a touch soft */
   const RBS = 0.8, RBASE = STOP + SH - 30;
-  const RB = { x: 1068, y: RBASE - SH * RBS }, RBC = RB.x + SW * RBS / 2;   // centre x 1160
-  const X2 = { a: 200, b: 610, c: 1020 };          // s2 line-up: 10⁄11 − 4⁄11 = 6⁄11
-  const cx2 = (k) => X2[k] + SW / 2;               // 315 · 725 · 1135
+  const RB = { x: 940, y: RBASE - SH * RBS }, RBC = RB.x + SW * RBS / 2;    // centre x 1060
+  const X2 = { a: 140, b: 590, c: 1040 };          // s2 line-up: 10⁄11 − 4⁄11 = 6⁄11
+  const cx2 = (k) => X2[k] + SW / 2;               // 290 · 740 · 1190
   const S = {};                                    // the worked example's board
 
   /* a label to the right of a point, an arrow pointing back at it: outlined lettering, no panel */
@@ -156,7 +157,7 @@
     const eq2 = UI.op('=', { size: 'sm', x: cx2('c') + 140, y: SLY, hidden: true });
     const r6 = UI.frac(6, 11, { color: 'green', size: 'sm', x: cx2('c') + 235, y: SLY, hidden: true });
     r6.el.classList.add('is-boxed');
-    const rule = UI.rule('ruleSub', { x: 1600, y: 470 });
+    /* the rule is said, not put up on a card: the subtraction on the board is what it describes */
     await K.say('s2Rule', { on: {
       '10/11': () => K.swell(S.lbl.el, 1.2),
       '4/11': () => K.swell(l4.el, 1.2),
@@ -164,9 +165,10 @@
         t3.hideNumbers();
         return gsap.timeline().add(pop(eq2)).add(pop(r6.el), 0.15).add(() => { sfx().right(); burstAt(r6.el); }, 0.35);
       },
-      'to subtract like': () => G.Shell.deliver(rule)       // out of the clam's mouth; lands as 'subtract the numerators' is said
+      numerators: () => K.swell([S.lbl.nEl, l4.nEl, r6.nEl], 1.25),
+      'keep the denominator': () => K.swell([S.lbl.dEl, l4.dEl, r6.dEl], 1.25)
     } });
-    await K.handOver(P.AUTO_TURN);                          // a longer hold: the rule card is read before the page turns
+    await K.handOver();
   } });
 
   /* ============================================================
@@ -174,17 +176,18 @@
      ============================================================ */
   K.scene({ id: 'sp1', sec: 'subP', pearl: 0, async run() {
     await K.fresh();
-    /* big glasses, all standing on one line (y 800); the one to fill is the biggest */
+    /* big glasses across the work area, all standing on one line (y 810); the one to fill is the
+       biggest. Check sits in the answer column, where the keypad's Check is on other pages. */
     const LY = 880;
-    const s1 = new Tank({ parts: 8, w: 190, h: 440, x: 210, y: 360, layers: [{ n: 7, c: 'teal' }], hidden: true });
-    const s2 = new Tank({ parts: 8, w: 190, h: 440, x: 530, y: 360, layers: [{ n: 4, c: 'teal' }], hidden: true });
-    const Tk = new Tank({ parts: 8, w: 250, h: 500, x: 900, y: 300, layers: [], hidden: true });
-    const l1 = UI.frac(7, 8, { color: 'teal', size: 'sm', x: 305, y: LY, hidden: true });
-    const mi = UI.op('−', { size: 'sm', x: 465, y: LY, hidden: true });
-    const l2 = UI.frac(4, 8, { color: 'coral', size: 'sm', x: 625, y: LY, hidden: true });
-    const eq = UI.op('=', { size: 'sm', x: 825, y: LY, hidden: true });
-    const q = UI.qbox({ x: 1025, y: LY, hidden: true });
-    const chk = UI.checkBtn({ x: 1480, y: 690 }); K.hide(chk.el);
+    const s1 = new Tank({ parts: 8, w: 210, h: 450, x: 235, y: 360, layers: [{ n: 7, c: 'teal' }], hidden: true });
+    const s2 = new Tank({ parts: 8, w: 210, h: 450, x: 575, y: 360, layers: [{ n: 4, c: 'teal' }], hidden: true });
+    const Tk = new Tank({ parts: 8, w: 290, h: 520, x: 965, y: 290, layers: [], hidden: true });
+    const l1 = UI.frac(7, 8, { color: 'teal', size: 'sm', x: 340, y: LY, hidden: true });
+    const mi = UI.op('−', { size: 'sm', x: 510, y: LY, hidden: true });
+    const l2 = UI.frac(4, 8, { color: 'coral', size: 'sm', x: 680, y: LY, hidden: true });
+    const eq = UI.op('=', { size: 'sm', x: 895, y: LY, hidden: true });
+    const q = UI.qbox({ x: 1110, y: LY, hidden: true });
+    const chk = UI.checkBtn(K.CHECK); K.hide(chk.el);
 
     await K.say('sp1Ask', { on: {
       '7/8': () => gsap.timeline().add(K.rise(s1)).add(pop(l1.el), 0.2),
@@ -193,7 +196,7 @@
     } });
     await K.anim(pop(chk.el));
     await K.fillTask(Tk, 3, { check: chk, hintNow: true });   // the hand shows the tap on a part
-    const r = UI.frac(3, 8, { color: 'green', size: 'sm', x: 1025, y: LY, hidden: true });
+    const r = UI.frac(3, 8, { color: 'green', size: 'sm', x: 1110, y: LY, hidden: true });
     await K.right('sp1Right', { on: {
       '7 - 4': () => K.swell([l1.nEl, l2.nEl], 1.3),
       '3/8': () => K.swap(q, r.el)
@@ -208,11 +211,12 @@
   K.scene({ id: 'sp2', sec: 'subP', pearl: 1, async run() {
     await K.fresh();
     const Y = 560;
-    const f1 = UI.frac(8, 9, { color: 'teal', size: 'big', x: 560, y: Y, hidden: true });
-    const mi = UI.op('−', { size: 'big', x: 700, y: Y, hidden: true });
-    const f2 = UI.frac(3, 9, { color: 'coral', size: 'big', x: 840, y: Y, hidden: true });
-    const eq = UI.op('=', { size: 'big', x: 980, y: Y, hidden: true });
-    const fin = UI.fin({ x: 1120, y: Y }); K.hide(fin.el);
+    const X = (i) => K.WORK.cx + (i - 2) * 140;    // the subtraction, centred in the work area
+    const f1 = UI.frac(8, 9, { color: 'teal', size: 'big', x: X(0), y: Y, hidden: true });
+    const mi = UI.op('−', { size: 'big', x: X(1), y: Y, hidden: true });
+    const f2 = UI.frac(3, 9, { color: 'coral', size: 'big', x: X(2), y: Y, hidden: true });
+    const eq = UI.op('=', { size: 'big', x: X(3), y: Y, hidden: true });
+    const fin = UI.fin({ x: X(4), y: Y }); K.hide(fin.el);
     const kp = K.keypad();
 
     await K.say('sp2Ask', { on: { '8/9': () => pop(f1.el), '3/9': () => K.popAll([mi, f2.el], 0.12) } });
@@ -231,18 +235,18 @@
      ============================================================ */
   K.scene({ id: 'sp3', sec: 'subP', pearl: 2, async run() {
     await K.fresh();
-    const src = new Tank({ parts: 10, w: 240, h: 480, x: 400, y: 330, layers: [{ n: 9, c: 'teal' }], hidden: true });
+    const src = new Tank({ parts: 10, w: 270, h: 480, x: 300, y: 330, layers: [{ n: 9, c: 'teal' }], hidden: true });
     src.setLine(3); gsap.set(src.lineG, { opacity: 0 });
     const ll = K.lineLabel(src, 3);
-    const recv = new Tank({ parts: 10, w: 240, h: 480, x: 920, y: 330, layers: [], hidden: true });
+    const recv = new Tank({ parts: 10, w: 270, h: 480, x: 820, y: 330, layers: [], hidden: true });
     const tag = sideTag('takenAway', 'lav', { x: recv.x + recv.w + 22, y: recv.y + recv.h * 0.7 });
-    const EY = 915;
-    const f1 = UI.frac(9, 10, { color: 'teal', size: 'sm', x: 420, y: EY, hidden: true });
-    const mi = UI.op('−', { size: 'sm', x: 520, y: EY, hidden: true });
-    const fin = UI.fin({ x: 625, y: EY }); K.hide(fin.el);
+    const EY = 915, C = src.x + src.w / 2;         // the subtraction under the first glass (centre 435)
+    const f1 = UI.frac(9, 10, { color: 'teal', size: 'sm', x: C - 100, y: EY, hidden: true });
+    const mi = UI.op('−', { size: 'sm', x: C, y: EY, hidden: true });
+    const fin = UI.fin({ x: C + 105, y: EY }); K.hide(fin.el);
     fin.enable(false);
-    const eq = UI.op('=', { size: 'sm', x: 735, y: EY, hidden: true });
-    const f2 = UI.frac(3, 10, { color: 'navy', size: 'sm', x: 830, y: EY, hidden: true });
+    const eq = UI.op('=', { size: 'sm', x: C + 215, y: EY, hidden: true });
+    const f2 = UI.frac(3, 10, { color: 'navy', size: 'sm', x: C + 310, y: EY, hidden: true });
     const kp = K.keypad();
 
     await K.say('sp3Ask', { on: {
@@ -286,11 +290,12 @@
   K.scene({ id: 'sp4', sec: 'subP', pearl: 3, async run() {
     await K.fresh();
     const Y = 560;
-    const f1 = UI.frac(11, 12, { color: 'teal', size: 'big', x: 600, y: Y, hidden: true });
-    const mi = UI.op('−', { size: 'big', x: 750, y: Y, hidden: true });
-    const fin = UI.fin({ x: 880, y: Y }); K.hide(fin.el);
-    const eq = UI.op('=', { size: 'big', x: 1010, y: Y, hidden: true });
-    const f2 = UI.frac(5, 12, { color: 'navy', size: 'big', x: 1150, y: Y, hidden: true });
+    const C = K.WORK.cx;                           // the sum, centred in the work area
+    const f1 = UI.frac(11, 12, { color: 'teal', size: 'big', x: C - 280, y: Y, hidden: true });
+    const mi = UI.op('−', { size: 'big', x: C - 130, y: Y, hidden: true });
+    const fin = UI.fin({ x: C, y: Y }); K.hide(fin.el);
+    const eq = UI.op('=', { size: 'big', x: C + 130, y: Y, hidden: true });
+    const f2 = UI.frac(5, 12, { color: 'navy', size: 'big', x: C + 270, y: Y, hidden: true });
     const kp = K.keypad();
 
     await K.say('sp4Ask', { on: {
@@ -313,15 +318,15 @@
      ============================================================ */
   K.scene({ id: 'sp5', sec: 'subP', pearl: 4, async run() {
     await K.fresh();
-    const Tk = new Tank({ parts: 9, w: 240, h: 500, x: 235, y: 320, layers: [{ n: 5, c: 'teal' }], hidden: true });
+    const Tk = new Tank({ parts: 9, w: 270, h: 500, x: 250, y: 310, layers: [{ n: 5, c: 'teal' }], hidden: true });
     Tk.setLine(3); gsap.set(Tk.lineG, { opacity: 0 });
     const ll = K.lineLabel(Tk, 3);
-    const EY = 620;
-    const fA = UI.frac(5, 9, { color: 'teal', size: 'sm', x: 880, y: EY, hidden: true });
-    const slot = UI.qbox({ x: 1005, y: EY, cls: 'op-slot', hidden: true });
-    let fin = UI.fin({ x: 1130, y: EY }); K.hide(fin.el); fin.enable(false);
-    const eq = UI.op('=', { size: 'sm', x: 1245, y: EY, hidden: true });
-    const fB = UI.frac(3, 9, { color: 'navy', size: 'sm', x: 1340, y: EY, hidden: true });
+    const EY = 620, FX = 1085;                     // the sum and the two buttons, right of the glass
+    const fA = UI.frac(5, 9, { color: 'teal', size: 'sm', x: FX - 250, y: EY, hidden: true });
+    const slot = UI.qbox({ x: FX - 125, y: EY, cls: 'op-slot', hidden: true });
+    let fin = UI.fin({ x: FX, y: EY }); K.hide(fin.el); fin.enable(false);
+    const eq = UI.op('=', { size: 'sm', x: FX + 115, y: EY, hidden: true });
+    const fB = UI.frac(3, 9, { color: 'navy', size: 'sm', x: FX + 210, y: EY, hidden: true });
     const mkOp = (sym, key, x) => {
       const b = UI.add('button', 'opbtn', '<span class="sym">' + sym + '</span><span class="lbl">' + T(key) + '</span>');
       b.type = 'button';
@@ -330,7 +335,7 @@
       K.hide(b);
       return b;
     };
-    const bIn = mkOp('+', 'pourIn', 1000), bOut = mkOp('−', 'takeOut', 1230);
+    const bIn = mkOp('+', 'pourIn', FX - 125), bOut = mkOp('−', 'takeOut', FX + 105);
     const btns = [bIn, bOut];
     const kp = K.keypad();
 
@@ -388,7 +393,7 @@
       .add(() => { fA.setN(2); }, 0.25)
       .add(K.swell(fA.el, 1.2), 0.3));
     fin.el.remove();
-    fin = UI.fin({ x: 1130, y: EY }); K.hide(fin.el); fin.enable(false);
+    fin = UI.fin({ x: FX, y: EY }); K.hide(fin.el); fin.enable(false);
     slot.textContent = '?';
     slot.classList.remove('is-filled');
     btns.forEach((b) => {

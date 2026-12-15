@@ -25,7 +25,7 @@ To change a sheet, save the new image over the old file (same name, same grid), 
 | `creatures/guppy.png` | guppy | `guppy` |
 | `shell/shell-idle.png` | clam waiting in the corner | `shellIdle` |
 | `shell/shell-opening.png` | clam opening | `shellOpen` |
-| `shell/shell-panel.png` | the panel that comes out | `panel-frame`, `panel-star`, `panel-shell` |
+| `shell/shell-panel.png` | the panel that came out (not used in the lesson since 2026-12-15) | `panel-frame`, `panel-star`, `panel-shell` |
 | `effects/sparkle-burst.png` | sparkle | `sparkle` |
 | `effects/glow-burst.png` | glow for the opening | `glow` |
 | `effects/ocean-confetti.png` | confetti | `confetti` |

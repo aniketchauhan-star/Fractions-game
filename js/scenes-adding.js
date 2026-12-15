@@ -8,25 +8,26 @@
   const sfx = () => G.Audio;
   const alive = (t) => !!(t && t.el && t.el.isConnected);
 
-  /* worked-example tanks: big glasses are the main thing on the board; the keypad is compact
-     beside them. Everything below is in stage px (1920 × 1080). */
-  const TW = 230, TH = 480, TOP = 330;
+  /* worked-example tanks: big glasses (the storyboard's proportions) are the main thing on the
+     board. The keypad has its own place on the right (K.KP); the tanks fill the work area to its
+     left, centred on K.WORK.cx (745). Everything below is in stage px (1920 × 1080). */
+  const TW = 300, TH = 480, TOP = 330;
   const LY = TOP + TH + 80;                       // 890: fraction labels under the tanks
   const FY = TOP + TH + 115;                      // 925: answer boxes under a tank
-  /* a1–a2: the tank being asked about stands at F. A finished one steps back to B: only a little
+  /* a1: the first tank stands alone in the middle of the work area */
+  const A1 = { x: 595, y: TOP }, A1C = A1.x + TW / 2;             // centre x 745
+  /* a2: the tank being asked about stands at F. The finished one steps back to B: only a little
      to the right, smaller, faded and a touch soft, standing a little higher (further back) */
-  const F = { x: 485, y: TOP }, FC = F.x + TW / 2;                // centre x 600
+  const F = { x: 410, y: TOP }, FC = F.x + TW / 2;                // centre x 560
   const BS = 0.8, BBASE = TOP + TH - 30;                          // scale and foot line at the back
-  const B = { x: 838, y: BBASE - TH * BS }, BC = B.x + TW * BS / 2; // centre x 930
+  const B = { x: 850, y: BBASE - TH * BS }, BC = B.x + TW * BS / 2; // centre x 970
   const BLY = BBASE + 64;                                         // its label, under it
-  const KP12 = { x: 1220, y: 340 };               // keypad beside them in a1–a2
-  /* a3–a4: the line-up t1 + t2 = T */
-  const X3 = { t1: 220, t2: 640, T: 1060 };
-  const cx3 = (k) => X3[k] + TW / 2;              // 335 · 755 · 1175
+  /* a3–a4: the line-up t1 + t2 = T across the work area */
+  const X3 = { t1: 140, t2: 590, T: 1040 };
+  const cx3 = (k) => X3[k] + TW / 2;              // 290 · 740 · 1190
   /* a nearly empty glass tips almost flat to pour; carried small and low, it stays clear of the
-     section pill above the board and of the middle glass */
+     bubble above the board and of the middle glass */
   const POUR3 = { scale: 0.52, lift: 16 };
-  const KP3 = { x: 1490, y: 340 };                // keypad clear of T in a3
   const A = {};                                   // the worked example's board
 
   const pop = (el, d) => UI.popIn(el, d || 0);
@@ -48,9 +49,9 @@
      ============================================================ */
   K.scene({ id: 'a1', sec: 'addW', async run() {
     await K.fresh();
-    const t1 = new Tank({ parts: 11, w: TW, h: TH, x: F.x, y: F.y, layers: [{ n: 3, c: 'teal' }], hidden: true });
-    const fin = UI.fin({ x: FC, y: FY }); K.hide(fin.el);
-    const kp = K.keypad(KP12);
+    const t1 = new Tank({ parts: 11, w: TW, h: TH, x: A1.x, y: A1.y, layers: [{ n: 3, c: 'teal' }], hidden: true });
+    const fin = UI.fin({ x: A1C, y: FY }); K.hide(fin.el);
+    const kp = K.keypad();
     Object.assign(A, { t1, kp, fin1: fin, t2: null, T: null, lbl1: null, lbl2: null });
 
     await K.say('a1Ask', { on: {
@@ -70,8 +71,8 @@
   async function ensureA1() {
     if (alive(A.t1) && A.kp && A.kp.el.isConnected) return;
     await K.fresh();
-    A.t1 = new Tank({ parts: 11, w: TW, h: TH, x: F.x, y: F.y, layers: [{ n: 3, c: 'teal' }] });
-    A.kp = K.keypad(KP12);
+    A.t1 = new Tank({ parts: 11, w: TW, h: TH, x: A1.x, y: A1.y, layers: [{ n: 3, c: 'teal' }] });
+    A.kp = K.keypad();
     A.fin1 = null;
   }
   K.scene({ id: 'a2', sec: 'addW', async run() {
@@ -79,7 +80,7 @@
     const { t1, kp } = A;
     /* the answer becomes the tank's label; then the two step back together, only a little to the
        right, smaller and faded, so the eye goes to the tank that comes next */
-    const lbl1 = UI.frac(3, 11, { color: 'teal', size: 'sm', x: FC, y: LY, hidden: true });
+    const lbl1 = UI.frac(3, 11, { color: 'teal', size: 'sm', x: A1C, y: LY, hidden: true });
     const fin1 = A.fin1 && A.fin1.el.isConnected ? A.fin1.el : null;
     await K.anim(fin1 ? K.swap(fin1, lbl1.el) : pop(lbl1.el));
     if (fin1) fin1.remove();
@@ -111,7 +112,7 @@
     A.lbl1 = UI.frac(3, 11, { color: 'teal', size: 'sm', x: BC, y: BLY });
     gsap.set(A.lbl1.el, { scale: BS * 1.05, opacity: K.BACK.alpha });
     A.t2 = new Tank({ parts: 11, w: TW, h: TH, x: F.x, y: F.y, layers: [{ n: 5, c: 'blue' }] });
-    A.kp = K.keypad(KP12);
+    A.kp = K.keypad();
     A.fin2 = null;
   }
   /* the line-up t1 + t2 = T: the empty tank, the operators and the "?" (built hidden) */
@@ -172,7 +173,6 @@
 
     const fin = UI.fin({ x: cx3('T'), y: FY }); K.hide(fin.el);
     A.fin3 = fin;
-    K.moveKeypad(kp, KP3.x, KP3.y);                 // it comes back beside the tank it asks about
     await K.say('a3Ask', { on: { filled: () => {
       t1.memIn([{ n: 3, c: 'teal' }]); t2.memIn([{ n: 5, c: 'blue' }]);   // each empty glass recalls its water
       return T3.pulseWater();
@@ -204,7 +204,7 @@
     A.t1.setMemory([{ n: 3, c: 'teal' }]); A.t2.setMemory([{ n: 5, c: 'blue' }]);
     A.lbl1 = UI.frac(3, 11, { color: 'teal', size: 'sm', x: cx3('t1'), y: LY });
     A.lbl2 = UI.frac(5, 11, { color: 'blue', size: 'sm', x: cx3('t2'), y: LY });
-    A.kp = K.keypad(KP3);
+    A.kp = K.keypad();
     lineup3();
     A.T.setLayers([{ n: 3, c: 'teal' }, { n: 5, c: 'blue' }]);
     gsap.set([A.T.el, A.plusT, A.plusL, A.eqT, A.eqL, A.q], { autoAlpha: 1 });
@@ -253,14 +253,15 @@
     const eq2 = UI.op('=', { size: 'sm', x: cx3('T') + 140, y: LY, hidden: true });
     const r8 = UI.frac(8, 11, { color: 'green', size: 'sm', x: cx3('T') + 235, y: LY, hidden: true });
     r8.el.classList.add('is-boxed');
-    const rule = UI.rule('ruleAdd', { x: 1600, y: 470 });
+    /* the rule is said, not put up on a card: the sum on the board is what it describes */
     await K.say('a4Rule', { on: {
       '3/11': () => K.swell(A.lbl1.el, 1.2),
       '5/11': () => K.swell(A.lbl2.el, 1.2),
       '8/11': () => { T3.hideNumbers(); return landResult(eq2, r8); },
-      'to add like': () => G.Shell.deliver(rule)            // out of the clam's mouth; lands as 'add the numerators' is said
+      numerators: () => K.swell([A.lbl1.nEl, A.lbl2.nEl, r8.nEl], 1.25),
+      'stays the same': () => K.swell([A.lbl1.dEl, A.lbl2.dEl, r8.dEl], 1.25)
     } });
-    await K.handOver(P.AUTO_TURN);                          // a longer hold: the rule card is read before the page turns
+    await K.handOver();
   } });
 
   /* ============================================================
@@ -324,11 +325,9 @@
     const res = UI.frac('1 + 2 + 7', null, { color: 'navy', size: 'sm', x: TC, y: LY5, hidden: true });
     const eq2 = UI.op('=', { size: 'sm', x: TC + 175, y: LY5, hidden: true });
     const r10 = UI.frac(10, null, { color: 'green', size: 'sm', x: TC + 280, y: LY5, hidden: true });
-    const rule = UI.rule('ruleAdd3', { x: 1600, y: 470 });
-    /* every part of the line has its picture as it is said: the rule card leaves the clam on
-       "Add all", the sum is written as it is read, the 10 lands on "= 10", the 11s on "stays 11" */
+    /* every part of the line has its picture as it is said: the numerators swell on "numerators",
+       the sum is written as it is read, the 10 lands on "= 10", the 11s on "stays 11" */
     await K.say('a5Rule', { on: {
-      'add all': () => G.Shell.deliver(rule),
       numerators: () => { K.fade(fin.el); return K.swell(lbls.map((l) => l.nEl), 1.35); },
       '1 + 2 + 7': () => pop(res.el),
       '= 10': () => K.popAll([eq2, r10.el], 0.12),
@@ -338,7 +337,7 @@
       '7/11': () => K.swell(lbls[2].el, 1.2),
       '= 10/11': () => { r10.el.classList.add('is-boxed'); sfx().right(); burstAt(r10.el); return UI.pulse(r10.el, 1.15); }
     } });
-    await K.handOver(P.AUTO_TURN);                          // a longer hold: the rule card is read before the page turns
+    await K.handOver();
   } });
 
   /* ============================================================
@@ -346,17 +345,18 @@
      ============================================================ */
   K.scene({ id: 'ap1', sec: 'addP', pearl: 0, async run() {
     await K.fresh();
-    /* big glasses, all standing on one line (y 800); the one to fill is the biggest */
+    /* big glasses across the work area, all standing on one line (y 810); the one to fill is the
+       biggest. Check sits in the answer column, where the keypad's Check is on other pages. */
     const LY = 880;
-    const s1 = new Tank({ parts: 8, w: 190, h: 440, x: 210, y: 360, layers: [{ n: 2, c: 'teal' }], hidden: true });
-    const s2 = new Tank({ parts: 8, w: 190, h: 440, x: 530, y: 360, layers: [{ n: 3, c: 'blue' }], hidden: true });
-    const Tk = new Tank({ parts: 8, w: 250, h: 500, x: 900, y: 300, layers: [], hidden: true });
-    const l1 = UI.frac(2, 8, { color: 'teal', size: 'sm', x: 305, y: LY, hidden: true });
-    const pl = UI.op('+', { size: 'sm', x: 465, y: LY, hidden: true });
-    const l2 = UI.frac(3, 8, { color: 'blue', size: 'sm', x: 625, y: LY, hidden: true });
-    const eq = UI.op('=', { size: 'sm', x: 825, y: LY, hidden: true });
-    const q = UI.qbox({ x: 1025, y: LY, hidden: true });
-    const chk = UI.checkBtn({ x: 1480, y: 690 }); K.hide(chk.el);
+    const s1 = new Tank({ parts: 8, w: 210, h: 450, x: 235, y: 360, layers: [{ n: 2, c: 'teal' }], hidden: true });
+    const s2 = new Tank({ parts: 8, w: 210, h: 450, x: 575, y: 360, layers: [{ n: 3, c: 'blue' }], hidden: true });
+    const Tk = new Tank({ parts: 8, w: 290, h: 520, x: 965, y: 290, layers: [], hidden: true });
+    const l1 = UI.frac(2, 8, { color: 'teal', size: 'sm', x: 340, y: LY, hidden: true });
+    const pl = UI.op('+', { size: 'sm', x: 510, y: LY, hidden: true });
+    const l2 = UI.frac(3, 8, { color: 'blue', size: 'sm', x: 680, y: LY, hidden: true });
+    const eq = UI.op('=', { size: 'sm', x: 895, y: LY, hidden: true });
+    const q = UI.qbox({ x: 1110, y: LY, hidden: true });
+    const chk = UI.checkBtn(K.CHECK); K.hide(chk.el);
 
     await K.say('ap1Ask', { on: {
       'this tank': () => K.rise(Tk),
@@ -365,7 +365,7 @@
     } });
     await K.anim(pop(chk.el));
     await K.fillTask(Tk, 5, { check: chk, hintNow: true });   // the hand shows the tap on a part
-    const r = UI.frac(5, 8, { color: 'green', size: 'sm', x: 1025, y: LY, hidden: true });
+    const r = UI.frac(5, 8, { color: 'green', size: 'sm', x: 1110, y: LY, hidden: true });
     await K.right('ap1Right', { on: {
       '2 + 3': () => K.swell([l1.nEl, l2.nEl], 1.3),
       '5/8': () => K.swap(q, r.el)
@@ -380,13 +380,14 @@
   K.scene({ id: 'ap2', sec: 'addP', pearl: 1, async run() {
     await K.fresh();
     const Y = 560;
-    const f1 = UI.frac(1, 12, { color: 'teal', size: 'big', x: 360, y: Y, hidden: true });
-    const p1 = UI.op('+', { size: 'big', x: 500, y: Y, hidden: true });
-    const f2 = UI.frac(2, 12, { color: 'blue', size: 'big', x: 640, y: Y, hidden: true });
-    const p2 = UI.op('+', { size: 'big', x: 780, y: Y, hidden: true });
-    const f3 = UI.frac(4, 12, { color: 'purple', size: 'big', x: 920, y: Y, hidden: true });
-    const eq = UI.op('=', { size: 'big', x: 1060, y: Y, hidden: true });
-    const fin = UI.fin({ x: 1200, y: Y }); K.hide(fin.el);
+    const X = (i) => K.WORK.cx + (i - 3) * 140;    // the sum, centred in the work area
+    const f1 = UI.frac(1, 12, { color: 'teal', size: 'big', x: X(0), y: Y, hidden: true });
+    const p1 = UI.op('+', { size: 'big', x: X(1), y: Y, hidden: true });
+    const f2 = UI.frac(2, 12, { color: 'blue', size: 'big', x: X(2), y: Y, hidden: true });
+    const p2 = UI.op('+', { size: 'big', x: X(3), y: Y, hidden: true });
+    const f3 = UI.frac(4, 12, { color: 'purple', size: 'big', x: X(4), y: Y, hidden: true });
+    const eq = UI.op('=', { size: 'big', x: X(5), y: Y, hidden: true });
+    const fin = UI.fin({ x: X(6), y: Y }); K.hide(fin.el);
     const kp = K.keypad();
 
     await K.say('ap2Ask', { on: {
@@ -409,19 +410,21 @@
      ============================================================ */
   K.scene({ id: 'ap3', sec: 'addP', pearl: 2, async run() {
     await K.fresh();
-    /* four glasses to choose from on the left, the big one to fill on the right */
-    const xs = [130, 345, 560, 775], ns = [2, 3, 5, 6], CW = 160;
-    const tanks = ns.map((n, i) => new Tank({ parts: 9, w: CW, h: 390, x: xs[i], y: 390, layers: [{ n, c: 'teal' }], hidden: true }));
-    const lbls = ns.map((n, i) => UI.frac(n, 9, { color: 'teal', size: 'sm', x: xs[i] + CW / 2, y: 860, hidden: true }));
-    const Tk = new Tank({ parts: 9, w: 230, h: 500, x: 1100, y: 310, layers: [], hidden: true });
+    /* four glasses to choose from on the left, the big one to fill on the right. There is no
+       keypad on this page, so the glasses use the whole width, all standing on one line (y 810). */
+    const xs = [250, 470, 690, 910], ns = [2, 3, 5, 6], CW = 180;
+    const tanks = ns.map((n, i) => new Tank({ parts: 9, w: CW, h: 420, x: xs[i], y: 390, layers: [{ n, c: 'teal' }], hidden: true }));
+    const lbls = ns.map((n, i) => UI.frac(n, 9, { color: 'teal', size: 'sm', x: xs[i] + CW / 2, y: 875, hidden: true }));
+    const Tk = new Tank({ parts: 9, w: 280, h: 520, x: 1250, y: 290, layers: [], hidden: true });
     Tk.setLine(7); gsap.set(Tk.lineG, { opacity: 0 });
     const ll = K.lineLabel(Tk, 7);
-    const EY = 905, QX = [1025, 1215];             // the two "?" slots, under the big glass
+    const TC = Tk.x + Tk.w / 2;                    // 1390
+    const EY = 905, QX = [TC - 190, TC];           // the two "?" slots, under the big glass
     const q1 = UI.qbox({ x: QX[0], y: EY, hidden: true });
-    const pl = UI.op('+', { size: 'sm', x: 1120, y: EY, hidden: true });
+    const pl = UI.op('+', { size: 'sm', x: TC - 95, y: EY, hidden: true });
     const q2 = UI.qbox({ x: QX[1], y: EY, hidden: true });
-    const eq = UI.op('=', { size: 'sm', x: 1310, y: EY, hidden: true });
-    const goal = UI.frac(7, 9, { color: 'navy', size: 'sm', x: 1400, y: EY, hidden: true });
+    const eq = UI.op('=', { size: 'sm', x: TC + 95, y: EY, hidden: true });
+    const goal = UI.frac(7, 9, { color: 'navy', size: 'sm', x: TC + 185, y: EY, hidden: true });
 
     await K.say('ap3Ask', { on: {
       'two tanks': () => {
@@ -501,15 +504,16 @@
      ============================================================ */
   K.scene({ id: 'ap4', sec: 'addP', pearl: 3, async run() {
     await K.fresh();
-    const Tk = new Tank({ parts: 8, w: 250, h: 500, x: 835, y: 300, layers: [{ n: 3, c: 'teal' }], hidden: true });
+    const C = K.WORK.cx;                           // the tank in the middle of the work area, the sum under it
+    const Tk = new Tank({ parts: 8, w: 290, h: 520, x: C - 145, y: 290, layers: [{ n: 3, c: 'teal' }], hidden: true });
     Tk.setLine(7); gsap.set(Tk.lineG, { opacity: 0 });
     const ll = K.lineLabel(Tk, 7);
     const EY = 915;
-    const f1 = UI.frac(3, 8, { color: 'teal', size: 'sm', x: 760, y: EY, hidden: true });
-    const pl = UI.op('+', { size: 'sm', x: 850, y: EY, hidden: true });
-    const fin = UI.fin({ x: 960, y: EY }); K.hide(fin.el);
-    const eq = UI.op('=', { size: 'sm', x: 1070, y: EY, hidden: true });
-    const f2 = UI.frac(7, 8, { color: 'navy', size: 'sm', x: 1160, y: EY, hidden: true });
+    const f1 = UI.frac(3, 8, { color: 'teal', size: 'sm', x: C - 200, y: EY, hidden: true });
+    const pl = UI.op('+', { size: 'sm', x: C - 110, y: EY, hidden: true });
+    const fin = UI.fin({ x: C, y: EY }); K.hide(fin.el);
+    const eq = UI.op('=', { size: 'sm', x: C + 110, y: EY, hidden: true });
+    const f2 = UI.frac(7, 8, { color: 'navy', size: 'sm', x: C + 200, y: EY, hidden: true });
     const kp = K.keypad();
 
     await K.say('ap4Ask', { on: {

@@ -1,11 +1,12 @@
 /* shell.js — the clam in the bottom-left corner of the lesson.
 
    It sits on the sand and now and then peeks out (eyes left, right, a happy squint, a bubble).
-   When a rule is told, it wiggles, cracks open with a glow, and the rule card flies out of its
-   mouth to its place on the board, trailing bubbles; then it snaps shut. When a pearl is won it
-   opens and sends the pearl up to the pearl bar. Tap it and it peeks out shyly.
+   When a pearl is won it opens and sends the pearl up to the pearl bar. Tap it and it peeks out
+   shyly. (The golden rule card that used to fly out of its mouth was taken out of the lesson on
+   2026-12-15: the rules are said, not put up on a panel.)
 
-   Shell.deliver(ruleEl) stands in for UI.popIn(ruleEl) and returns a gsap timeline (awaitable).
+   Shell.deliver(el) can still fly a card out of its mouth (a gsap timeline, awaitable); nothing
+   uses it now.
    Shell.givePearl(i) stands in for HUD.fillPearl(i, from) and resolves when the pearl lands.
    It shows itself on the lesson screen and hides elsewhere. */
 (function () {

@@ -695,13 +695,6 @@
       c.el.setAttribute('role', 'note');
       return c.el;
     },
-    rule(key, o) {
-      const el = G.h('div', 'rule', o.parent || this.board);
-      el.innerHTML = '<svg class="ico" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#ffd23a" stroke="#fff" stroke-width="4"/><path d="M32 16v4M32 44v4M16 32h4M44 32h4" stroke="#7a4a00" stroke-width="4" stroke-linecap="round"/><path d="M26 34a7 7 0 1112 0c-2 2-3 4-3 6h-6c0-2-1-4-3-6z" fill="#fff8d6" stroke="#7a4a00" stroke-width="3"/></svg>' + G.T(key);
-      this.place(el, o.x, o.y);
-      gsap.set(el, { autoAlpha: 0 });
-      return el;
-    },
     label(text, o) {
       const el = G.h('div', 'tlabel', o.parent || this.board, text);
       this.place(el, o.x, o.y);
