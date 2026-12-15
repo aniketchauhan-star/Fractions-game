@@ -1,22 +1,30 @@
 /* intro-audio.js — the opening film's sound, laid on the film's clock.
 
-   Above the water it is open air: waves rolling in, a breeze, gulls, and two dolphins that
-   each burst out of the sea, call at the top of the leap and dive back in. At the plunge the air sounds are cut off as if through water (a fast
-   low-pass) and the sea takes over: the lens hits, a rush of bubbles, a deep swell, a whale
-   far off, the school swishing past, crabs clicking, the octopus's bubbles plinking a tune,
-   the pufferfish puffing up and blowing a raspberry as it deflates, and the narrator fish
-   zooming in with a little fanfare. Each sound is placed where its cause is on screen.
+   Above the water it is open air: waves washing onto the island's beach, gulls, and two
+   dolphins that each burst out of the sea, call at the top of the leap and dive back in.
+   The camera dives through the wind. At the plunge the air sounds are cut off as if through
+   water (a fast low-pass) and the sea takes over: the splash, the rush of bubbles heard from
+   below, the sea itself, a whale far off, the school swishing past, the turtle's strokes,
+   crabs clicking, the octopus's bubbles, the pufferfish gulping water and letting it out in
+   a burst of bubbles, and the narrator fish swimming in. Each sound is placed where its
+   cause is on screen.
 
-   Sound effects follow the sound toggle. A short score (guitar, kalimba, marimba, bass)
-   plays under it on the music bus, so it is heard only when music is on.
+   Sound effects follow the sound toggle. A short score (guitar, kalimba, marimba, bass, and
+   the fish's hello on steel pan and chimes) plays under it on the music bus, so it is heard
+   only when music is on.
 
    Every sound goes through the film's own buses, so Skip silences the film at once.
    The film calls introBegin(), introUpdate(T, speed) every frame, introHand(), introCancel().
 
-   Recorded clips: where js/intro-sfx-data.js holds a real recording of a moment (surf, gulls,
-   dolphins, the plunge, the sea, the whale, the school, the turtle, crabs, the pufferfish, the
-   fish swimming past) it plays instead of the synthesized sound; any clip that is missing
-   keeps the synthesized one. tools/build_intro_sfx.py writes that file. */
+   Natural sound: every effect in the film is a real recording (js/intro-sfx-data.js, cut by
+   tools/fetch_intro_sfx.py from field and hydrophone recordings; assets/audio/sfx/SOURCES.md
+   credits each one): the island's surf, gulls, dolphins calling, a real splash for each leap
+   and dive, the wind of the dive, the plunge, the sea, a humpback whale, water swishing past
+   for the school, turtle and fish, lobster clicks for the crabs, single bubbles for the
+   jellyfish, the octopus and the puffer, a gulp and a burst of bubbles for the puffer.
+   The musical flourishes (the kalimba run on the dive, the fish's hello) belong to the score.
+   The synthesized sounds below are only a fallback for a clip that is missing or will not
+   decode. */
 (function () {
   'use strict';
   const G = window.G;
@@ -252,6 +260,22 @@
       const hits = c.hits.length ? c.hits : [c.start];
       return this._iClip('crab', at, { offset: hits[k % hits.length], dur: 0.11, fadeIn: 0.002, fadeOut: 0.05, rate: rnd(0.94, 1.08), v: 0.5, pan, wet: 0.25 });
     },
+    /* one real bubble, cut from the recording (the next one each time). A bigger bubble is a
+       lower one, so `rate` sizes it: below 1 a big slow bubble, above 1 a small quick one. */
+    _iBubClip(at, pan, o) {
+      const c = this._clips.bubble;
+      if (!c) return null;
+      if (!c.singles) {
+        /* the start of each separate bubble: a hit at least 0.25 s after the last one kept */
+        c.singles = [];
+        (c.hits.length ? c.hits : [c.start]).forEach((h) => { if (!c.singles.length || h - c.singles[c.singles.length - 1].t >= 0.25) c.singles.push({ t: h }); });
+        c.singles.forEach((s, i) => { const nx = c.singles[i + 1]; s.d = Math.min(0.34, (nx ? nx.t : c.end) - s.t - 0.02); });
+      }
+      o = o || {};
+      const s = c.singles[(this._bubK = ((this._bubK || 0) + 1) % c.singles.length)];
+      const rate = (o.rate || 1) * rnd(0.96, 1.04);
+      return this._iClip('bubble', at, { offset: Math.max(0, s.t - 0.008), dur: s.d / rate, rate, fadeIn: 0.004, fadeOut: 0.06, v: o.v == null ? 0.5 : o.v, pan, wet: o.wet == null ? 0.35 : o.wet });
+    },
 
     /* ---------- the seaside ---------- */
     _iSeaside(at) {
@@ -380,11 +404,9 @@
       B.aLP.frequency.setValueAtTime(18000, t);
       B.aLP.frequency.exponentialRampToValueAtTime(380, t + 0.12);
       this._hold(B.aDry.gain, t); B.aDry.gain.setTargetAtTime(0.0001, t + 0.05, 0.25);
-      /* the dive itself: a real splash that closes into a muffled rush of bubbles, with a deep
-         thump under it so the lens hitting the water is felt */
-      if (this._iClip('plunge', Math.max(0, at - 0.04), { v: 0.95, wet: 0.3, fadeOut: 0.4 })) {
-        this._iTone({ at, f: 90, path: [[1, 40]], dur: 0.45, v: 0.2, a: 0.006, hold: 0.1, wet: 0.3 });
-      } else {
+      /* the dive itself: a real splash (a dive from a high board) and, under it, the same
+         moment heard from below the water (a hydrophone): the hit, then the rush of bubbles */
+      if (!this._iClip('plunge', Math.max(0, at - 0.04), { v: 0.95, wet: 0.3, fadeOut: 0.4 })) {
         /* the crash of breaking the surface, still in the air */
         this._iNoise({ at: at - 0.03, type: 'lowpass', f: 9000, f2: 1500, glide: 0.18, q: 0.4, dur: 0.3, a: 0.003, v: 0.32, air: true });
         /* the deep hit of the water closing over */
@@ -438,6 +460,11 @@
     /* a jellyfish's bell squeezing shut: a soft, low push of water and one slow bubble */
     _iJelly(at, pan, s) {
       s = s || 1;
+      if (this._iHas('bubble') && this._iHas('turtle')) {
+        this._iClip('turtle', at, { v: 0.16 * s, rate: 0.8, lp: 900, wet: 0.5, pan, fadeOut: 0.25 });
+        this._iBubClip(at + 0.05, pan, { v: 0.3 * s, rate: 0.82, wet: 0.6 });
+        return;
+      }
       this._iBub(rnd(240, 300), { xi: 0, v: 0.1 * s, at, pan, wet: 0.6 });
       this._iNoise({ at, type: 'lowpass', f: 500, dur: 0.25, a: 0.06, v: 0.05 * s, pan });
     },
@@ -456,16 +483,27 @@
       s = s || 1;
       this._iNoise({ at, type: 'bandpass', f: 240, f2: 620, f3: 300, glide: 0.2, q: 1, dur: 0.55, a: 0.15, v: 0.16 * s, pan, lp: 1200, wet: 0.3 });
     },
-    /* a clownfish darting round its coral: a quick little swish */
+    /* a clownfish darting round its coral: a quick little swish (the swim-by, small and fast) */
     _iFlit(at, pan) {
+      if (this._iClip('swim-by', at, { v: 0.22, rate: 1.6, wet: 0.3, pan, pan2: pan + 0.12, hp: 300 })) return;
       this._iNoise({ at, type: 'bandpass', f: 700, f2: 1800, f3: 900, glide: 0.08, q: 1.3, dur: 0.18, a: 0.03, v: 0.05, pan, pan2: pan + 0.12, lp: 2800, wet: 0.3 });
     },
     _iCrab(at, pan) {
       this._iHit('wood', G.pick([96, 98, 100]), { at, v: 0.13, pan, detune: rnd(-0.3, 0.3) });
       this._iNoise({ at, type: 'highpass', f: 4200, dur: 0.012, a: 0.001, v: 0.06, pan });
     },
-    _iToss(at, m, pan) { this._iBub(mtof(m), { xi: 2, v: 0.17, at, pan, wet: 0.4 }); },
+    /* each bubble the octopus tosses: its tune is in the bubbles' sizes (a higher note, a smaller bubble) */
+    _iToss(at, m, pan) {
+      if (this._iBubClip(at, pan, { v: 0.34, rate: 1.15 * Math.pow(2, (m - 84) / 24), wet: 0.4 })) return;
+      this._iBub(mtof(m), { xi: 2, v: 0.17, at, pan, wet: 0.4 });
+    },
+    /* the little fish bumps the puffer: a nudge of water and a bubble knocked loose */
     _iBump(at, pan) {
+      if (this._iHas('bubble') && this._iHas('turtle')) {
+        this._iClip('turtle', at, { v: 0.2, rate: 1.4, lp: 1500, wet: 0.3, pan, fadeOut: 0.15 });
+        this._iBubClip(at + 0.02, pan, { v: 0.36, rate: 1.35, wet: 0.3 });
+        return;
+      }
       this._iHit('wood', 67, { at, v: 0.14, pan });
       this._iBub(700, { xi: 2, v: 0.08, at: at + 0.02, pan });
     },
@@ -488,10 +526,11 @@
       [1000, 1220, 1480].forEach((f, i) => this._iBub(f, { xi: 2, v: 0.11 - i * 0.02, at: at + 0.66 + i * 0.08, pan: 0.05, wet: 0.3 }));
     },
     _iHello(at) {
-      /* the fish's happy spin: a quick steel-pan run up, a ringing chord, chimes */
-      [72, 76, 79, 84].forEach((m, i) => this._iHit('pan', m, { at: at + i * 0.07, v: 0.22, pan: -0.15 + i * 0.1, wet: 0.35 }));
-      [84, 88, 91].forEach((m) => this._iHit('glass', m, { at: at + 0.3, v: 0.1, wet: 0.55 }));
-      for (let i = 0; i < 5; i++) this._iHit('glass', G.pick([96, 98, 100, 103, 105]), { at: at + 0.35 + i * 0.05, v: rnd(0.05, 0.09), pan: rnd(-0.5, 0.5), wet: 0.6 });
+      /* the fish's happy spin, played by the score (music bus): a quick steel-pan run up, a
+         ringing chord, chimes */
+      [72, 76, 79, 84].forEach((m, i) => this._iHit('pan', m, { at: at + i * 0.07, v: 0.22, pan: -0.15 + i * 0.1, wet: 0.35, mus: true }));
+      [84, 88, 91].forEach((m) => this._iHit('glass', m, { at: at + 0.3, v: 0.1, wet: 0.55, mus: true }));
+      for (let i = 0; i < 5; i++) this._iHit('glass', G.pick([96, 98, 100, 103, 105]), { at: at + 0.35 + i * 0.05, v: rnd(0.05, 0.09), pan: rnd(-0.5, 0.5), wet: 0.6, mus: true });
     },
     _iHandover(at) {
       /* the fish swims up into the lesson: a swoosh up and left, bubbles, a glint */
@@ -511,7 +550,7 @@
       /* a recording where there is one (o.air: above the water), else the synthesized sound */
       const rec = (name, o, synth) => (at) => { if (!this._iClip(name, at, o)) synth.call(this, at); };
       /* above the water: surf on the beach, the gulls (they stay on the left of the frame) */
-      sfx(0.0, rec('surf', { v: 0.42, fadeIn: 0.5, air: true, pan: -0.1, pan2: 0.1 }, (at) => this._iSeaside(at)));
+      sfx(0.0, rec('surf', { v: 0.6, fadeIn: 0.35, air: true, pan: -0.1, pan2: 0.1 }, (at) => this._iSeaside(at)));
       sfx(0.3, rec('gulls', { v: 0.42, fadeIn: 0.1, air: true, wet: 0.5, pan: -0.6, pan2: -0.4 }, (at) => this._iGull(at, -0.55, 0.05, 3)));
       sfx(1.5, (at) => { if (!this._iHas('gulls')) this._iGull(at, -0.4, 0.035, 2); });
       sfx(2.05, (at) => { if (!this._iHas('gulls')) this._iGull(at, -0.65, 0.025, 1); });
@@ -523,25 +562,25 @@
       sfx(0.82, rec('leap', { v: 0.7, air: true, pan: -0.19 }, (at) => this._iBreach(at, -0.19, 1, -0.1)));
       sfx(1.14, rec('leap', { v: 0.5, rate: 1.07, air: true, pan: 0.13 }, (at) => this._iBreach(at, 0.13, 0.7, 0.2)));
       sfx(1.385 - 0.15, rec('dolphin', { v: 0.45, air: true, wet: 0.3, pan: -0.08, pan2: 0 }, (at) => this._iDolphinCall(at + 0.15, -0.07, { f: 3400, r: 520, n: 6, v: 0.05 })));
-      sfx(1.675 - 0.15, rec('dolphin', { v: 0.3, rate: 1.1, air: true, wet: 0.3, pan: 0.2, pan2: 0.28 }, (at) => this._iDolphinCall(at + 0.15, 0.23, { f: 3900, r: 600, n: 4, v: 0.035 })));
+      sfx(1.675 - 0.15, rec('dolphin-far', { v: 0.3, rate: 1.06, air: true, wet: 0.3, pan: 0.2, pan2: 0.28 }, (at) => this._iDolphinCall(at + 0.15, 0.23, { f: 3900, r: 600, n: 4, v: 0.035 })));
       sfx(1.95, rec('dive-in', { v: 0.75, air: true, pan: 0.07 }, (at) => this._iEntry(at, 0.07, 1.1)));
-      sfx(2.2, rec('dive-in', { v: 0.55, rate: 1.08, air: true, pan: 0.36 }, (at) => this._iEntry(at, 0.36, 0.8)));
-      /* the dive: the air rushing, a kalimba run sweeping up, the plunge */
-      sfx(2.3, (at) => this._iNoise({ at, type: 'bandpass', f: 400, f2: 1800, q: 0.8, dur: 0.75, a: 0.6, v: 0.16, pan: -0.2, pan2: 0.2, air: true }));
-      [72, 74, 76, 79, 81, 84, 86, 88].forEach((m, i) => sfx(2.42 + i * 0.055, (at) => this._iHit('kalimba', m, { at, v: 0.12 + i * 0.012, pan: -0.4 + i * 0.1, wet: 0.3 })));
+      sfx(2.2, rec('dive-in', { v: 0.42, rate: 1.08, air: true, pan: 0.36 }, (at) => this._iEntry(at, 0.36, 0.8)));
+      /* the dive: the air rushing past (a real gust), a kalimba run in the score sweeping up, the plunge */
+      sfx(2.3, rec('wind', { v: 0.3, fadeIn: 0.25, air: true, pan: -0.2, pan2: 0.2 }, (at) => this._iNoise({ at, type: 'bandpass', f: 400, f2: 1800, q: 0.8, dur: 0.75, a: 0.6, v: 0.16, pan: -0.2, pan2: 0.2, air: true })));
+      [72, 74, 76, 79, 81, 84, 86, 88].forEach((m, i) => mus(2.42 + i * 0.055, 'kalimba', m, 0.12 + i * 0.012, -0.4 + i * 0.1));
       sfx(PLUNGE, (at) => this._iPlunge(at));
       /* the reef. Each creature sounds where it is in the frame and on its own motion:
          jellyfish as their bells squeeze shut, the turtle on each flipper stroke (every 0.55 s,
          intro-art.js), the clownfish as they dart past the front of their coral */
       sfx(3.7, (at) => this._iJelly(at, 0.08, 0.7));
       sfx(3.93, (at) => this._iJelly(at, 0.62, 1));
-      sfx(4.0, rec('whale', { v: 0.32, fadeIn: 0.4, fadeOut: 0.8, wet: 1.0, lp: 1600, pan: -0.3, pan2: -0.15 }, (at) => this._iWhale(at)));
-      sfx(4.35, rec('school', { v: 0.62, fadeIn: 0.05, wet: 0.3, pan: -0.3, pan2: 0.9 }, (at) => this._iSchool(at)));
+      sfx(4.0, rec('whale', { v: 0.4, fadeIn: 0.4, fadeOut: 0.8, wet: 1.0, lp: 1600, pan: -0.3, pan2: -0.15 }, (at) => this._iWhale(at)));
+      sfx(4.35, rec('school', { v: 0.4, fadeIn: 0.05, wet: 0.3, pan: -0.3, pan2: 0.9 }, (at) => this._iSchool(at)));
       sfx(4.58, (at) => this._iFlit(at, -0.24));
-      sfx(4.65, rec('turtle', { v: 0.36, rate: 1.05, wet: 0.3, lp: 2000, pan: -0.25 }, (at) => this._iTurtle(at, -0.25, 0.7)));
+      sfx(4.65, rec('turtle', { v: 0.27, rate: 1.05, wet: 0.3, lp: 2000, pan: -0.25 }, (at) => this._iTurtle(at, -0.25, 0.7)));
       sfx(4.76, (at) => this._iJelly(at, -0.28, 0.6));
-      sfx(5.2, rec('turtle', { v: 0.5, wet: 0.3, lp: 2200, pan: 0.04 }, (at) => this._iTurtle(at, 0.04, 1)));
-      sfx(5.75, rec('turtle', { v: 0.42, rate: 0.92, wet: 0.3, lp: 2200, pan: 0.49 }, (at) => this._iTurtle(at, 0.49, 0.9)));
+      sfx(5.2, rec('turtle', { v: 0.38, wet: 0.3, lp: 2200, pan: 0.04 }, (at) => this._iTurtle(at, 0.04, 1)));
+      sfx(5.75, rec('turtle', { v: 0.32, rate: 0.92, wet: 0.3, lp: 2200, pan: 0.49 }, (at) => this._iTurtle(at, 0.49, 0.9)));
       sfx(5.89, (at) => this._iFlit(at, -0.57));
       /* the crabs dance: a real claw click on every beat (the left crab, then the right), else a
          woodblock; the camera drifts right, so they drift left */
@@ -549,7 +588,7 @@
         const tc = 6.0 + i * 0.27, cp = -0.09 - (tc - 6) * 0.25 + (i % 2 ? 0.1 : -0.1);
         sfx(tc, (at) => { if (!this._iCrabClip(at, cp, i)) this._iCrab(at, cp); });
       }
-      /* the octopus's bubbles, each toss a note of a little tune */
+      /* the octopus's bubbles: each toss a real bubble, sized to a note of a little tune */
       const TUNE = [79, 84, 88, 84, 91, 88, 84];
       for (let n = 0, k = 0; n < 9; n++) {
         for (let i = 0; i < 3; i++) {
@@ -560,23 +599,22 @@
       }
       sfx(6.8, (at) => this._iBump(at, 0.15));
       sfx(6.82, (at) => {
-        /* the puffer gulps water and swells; the round "pomf" when it is full stays */
-        if (!this._iClip('puff', at, { v: 0.6, wet: 0.3, lp: 3000, pan: 0.15 })) { this._iPuff(at, 0.15); return; }
-        this._iBub(210, { xi: 0, v: 0.14, at: at + 0.3, pan: 0.15, wet: 0.3 });
-        this._iHit('marimba', 60, { at: at + 0.3, v: 0.07, pan: 0.15 });
+        /* the puffer gulps water and swells (a real gulp, slowed a little: a big gulp), and a
+           round bubble when it is full */
+        if (!this._iClip('puff', at, { v: 0.5, rate: 0.75, wet: 0.3, lp: 3000, pan: 0.15 })) { this._iPuff(at, 0.15); return; }
+        this._iBubClip(at + 0.3, 0.15, { v: 0.4, rate: 0.75, wet: 0.3 });
       });
-      sfx(7.5, (at) => {
-        /* and lets it all out, spinning away to the right: muffled, as heard under the water */
-        if (!this._iClip('deflate', at, { v: 0.6, wet: 0.25, lp: 2600, pan: -0.2, pan2: 0.45 })) { this._iDeflate(at, -0.2); return; }
-        for (let i = 0; i < 5; i++) this._iBub(rnd(700, 1500), { xi: 1, v: 0.06, at: at + 0.15 + i * 0.07, pan: 0 + i * 0.1 });
-      });
+      /* and lets it all out, spinning away to the right: a burst of real bubbles, muffled, as
+         heard under the water */
+      sfx(7.5, rec('deflate', { v: 0.3, wet: 0.25, lp: 2600, pan: -0.2, pan2: 0.45 }, (at) => this._iDeflate(at, -0.2)));
       sfx(7.85, (at) => {
-        /* the narrator fish zooms in from the right; three bubbles pop as it brakes */
-        if (!this._iClip('swim-by', at + 0.05, { v: 0.6, wet: 0.3, pan: 0.85, pan2: 0.05 })) { this._iZoom(at); return; }
-        [1000, 1220, 1480].forEach((f, i) => this._iBub(f, { xi: 2, v: 0.09 - i * 0.02, at: at + 0.66 + i * 0.08, pan: 0.05, wet: 0.3 }));
+        /* the narrator fish zooms in from the right; three little bubbles as it brakes */
+        if (!this._iClip('swim-by', at + 0.05, { v: 0.45, wet: 0.3, pan: 0.85, pan2: 0.05 })) { this._iZoom(at); return; }
+        [1.5, 1.7, 1.95].forEach((r, i) => this._iBubClip(at + 0.66 + i * 0.08, 0.05, { v: 0.3 - i * 0.05, rate: r, wet: 0.3 }));
       });
-      sfx(8.62, (at) => this._iHello(at));
-      sfx(9.15, rec('swim-by', { v: 0.55, rate: 1.12, wet: 0.3, pan: 0, pan2: -0.6 }, (at) => this._iHandover(at)));
+      /* its happy spin: a flourish in the score, so it is heard with the music */
+      ev(8.62, (at) => { if (this._iMus()) this._iHello(at); });
+      sfx(9.15, rec('swim-by', { v: 0.4, rate: 1.12, wet: 0.3, pan: 0, pan2: -0.6 }, (at) => this._iHandover(at)));
 
       /* the score: a sunny picking figure, the dive, then a bouncing reef groove that climbs home */
       const GP = [0, 2, 3, 2, 1, 2, 3, 2];

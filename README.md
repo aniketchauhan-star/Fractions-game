@@ -23,8 +23,10 @@ tools/            build scripts that turn art-source/ and audio into assets/
 
 - **A character or effect sheet:** save the new image over its file in `art-source/` (same name), then run
   `python3 tools/build_sprites.py`. It rebuilds `assets/img/sprites/` and `js/sprite-data.js`.
-- **Opening-film sound effects:** put recordings in `assets/audio/sfx/` (names are listed in the script), then run
-  `python3 tools/build_intro_sfx.py`.
+- **Opening-film sound effects:** every one is a real recording (no synth, nothing AI-generated), credited in
+  `assets/audio/sfx/SOURCES.md`. `python3 tools/fetch_intro_sfx.py` downloads the sources and cuts the clips;
+  `python3 tools/build_intro_sfx.py` packs them into `js/intro-sfx-data.js`. To swap a sound, change its source
+  or cut in `fetch_intro_sfx.py` (or drop your own take in `assets/audio/sfx/` under the same name), then run the second script.
 
 ## Handy URL options
 
